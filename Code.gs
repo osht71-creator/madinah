@@ -3,21 +3,45 @@
  * يحفظ المسجلين في Google Sheet، ويرجّع العدد لصفحة التسجيل،
  * ويعرض الردود لصفحة الإدارة (admin.html) بكلمة مرور.
  *
- * طريقة التركيب:
- * 1) افتح Google Sheet جديد ← Extensions ← Apps Script
- * 2) الصق هذا الكود كاملًا، وغيّر ADMIN_PASSWORD تحت، واحفظ
+ * طريقة التركيب (تشتغل من الجوال):
+ * 1) افتح script.new  (بوضع "موقع سطح المكتب" في المتصفح)
+ * 2) امسح الموجود والصق هذا الكود كاملًا واحفظ
  * 3) Deploy ← New deployment ← Web app
  *    Execute as: Me    |    Who has access: Anyone
  * 4) انسخ رابط الـ Web app
+ *
+ * - الشيت ينشأ تلقائيًا في Google Drive مع أول تسجيل أو أول دخول لصفحة الردود.
+ * - كلمة مرور صفحة الردود: أول كلمة تكتبها في admin.html تُحفظ وتصير هي كلمة المرور.
  */
 
-const ADMIN_PASSWORD = 'غيّرها';  // ← كلمة مرور صفحة الردود
 const SHEET_NAME = 'المسجلين';
 const MAX_SEATS = 20;              // إجمالي المقاعد — بعدها يقفل التسجيل
 const HEADERS = ['#', 'وقت التسجيل', 'الاسم الرباعي', 'الصف', 'جوال الطالب', 'جوال ولي الأمر', 'سدّد الرسوم'];
 
+const PROPS = PropertiesService.getScriptProperties();
+
+function getSpreadsheet_() {
+  const id = PROPS.getProperty('SHEET_ID');
+  if (id) { try { return SpreadsheetApp.openById(id); } catch (e) {} }
+  const ss = SpreadsheetApp.create('تسجيل رحلة على خطى الحبيب 4');
+  PROPS.setProperty('SHEET_ID', ss.getId());
+  return ss;
+}
+
+// كلمة المرور: إذا ما انحفظت قبل، أول كلمة (٤ أحرف فأكثر) تصير هي كلمة المرور
+function checkKey_(key) {
+  key = String(key || '');
+  const saved = PROPS.getProperty('ADMIN_PASSWORD');
+  if (!saved) {
+    if (key.length < 4) return false;
+    PROPS.setProperty('ADMIN_PASSWORD', key);
+    return true;
+  }
+  return key === saved;
+}
+
 function getSheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getSpreadsheet_();
   let sh = ss.getSheetByName(SHEET_NAME);
   if (!sh) {
     sh = ss.insertSheet(SHEET_NAME);
@@ -25,6 +49,7 @@ function getSheet_() {
     sh.setRightToLeft(true);
     sh.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold').setBackground('#c9a54a');
     sh.setFrozenRows(1);
+    ss.getSheets().forEach(s => { if (s.getName() !== SHEET_NAME && s.getLastRow() === 0) ss.deleteSheet(s); });
   }
   return sh;
 }
@@ -88,13 +113,17 @@ function register_(d) {
 
 // صفحة الإدارة: قائمة المسجلين
 function adminList_(d) {
-  if (String(d.key || '') !== ADMIN_PASSWORD) return json_({ ok: false, error: 'auth' });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  let ok;
+  try { ok = checkKey_(d.key); } finally { lock.releaseLock(); }
+  if (!ok) return json_({ ok: false, error: 'auth' });
   const sh = getSheet_();
   const n = realCount_();
   const rows = n ? sh.getRange(2, 1, n, HEADERS.length).getValues() : [];
   const tz = Session.getScriptTimeZone();
   return json_({
-    ok: true, max: MAX_SEATS,
+    ok: true, max: MAX_SEATS, sheetUrl: sh.getParent().getUrl(),
     rows: rows.map((r, i) => ({
       row: i + 2,
       n: r[0],
@@ -108,7 +137,8 @@ function adminList_(d) {
 
 // صفحة الإدارة: تعليم السداد
 function adminPaid_(d) {
-  if (String(d.key || '') !== ADMIN_PASSWORD) return json_({ ok: false, error: 'auth' });
+  const saved = PROPS.getProperty('ADMIN_PASSWORD');
+  if (!saved || String(d.key || '') !== saved) return json_({ ok: false, error: 'auth' });
   const row = Number(d.row);
   if (!(row >= 2 && row <= realCount_() + 1)) return json_({ ok: false, error: 'row' });
   getSheet_().getRange(row, 7).setValue(d.paid ? 'نعم' : 'لا');
