@@ -216,7 +216,8 @@ footer{text-align:center;color:#6f8c80;font-size:12px;margin-top:22px;position:r
 
 <script>
 (function(){
-  const BASE = 8, LIMIT_AT = 18, MAX = 20;
+  const BASE = 8, LIMIT_AT = 18, MAX = 20; // العرض فقط (تشويق)
+  let CAP = 100; // الحد الفعلي لإقفال التسجيل (يجي من السكريبت)
   const $ = id => document.getElementById(id);
   const ar = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
   const toLatin = s => String(s).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
@@ -239,7 +240,7 @@ footer{text-align:center;color:#6f8c80;font-size:12px;margin-top:22px;position:r
     if (s >= LIMIT_AT) { cv.textContent = "العدد محدود"; cv.className = "cval limited"; }
     else { cv.textContent = ar(s) + " من " + ar(MAX); cv.className = "cval"; }
     $("cbar").style.width = (Math.min(s, LIMIT_AT) / MAX * 100) + "%";
-    if (real >= MAX && !registeredHere) {
+    if (real >= CAP && !registeredHere) {
       $("form").style.display = "none"; $("closed").style.display = "block"; $("live").style.display = "none";
     }
   }
@@ -250,6 +251,7 @@ footer{text-align:center;color:#6f8c80;font-size:12px;margin-top:22px;position:r
       const r = await fetch(API_URL, { method: "GET" });
       const j = await r.json();
       if (j && typeof j.count === "number") real = j.count;
+      if (j && typeof j.max === "number") CAP = j.max;
     } catch(e) {}
     render();
   }

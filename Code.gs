@@ -15,7 +15,7 @@
  */
 
 const SHEET_NAME = 'المسجلين';
-const MAX_SEATS = 20;              // إجمالي المقاعد — بعدها يقفل التسجيل
+const MAX_SEATS = 100;             // الحد الفعلي — بعدها يقفل التسجيل (الصفحة تعرض "من ٢٠" للتشويق فقط)
 const HEADERS = ['#', 'وقت التسجيل', 'الاسم الرباعي', 'الصف', 'جوال الطالب', 'جوال ولي الأمر', 'سدّد الرسوم'];
 
 const PROPS = PropertiesService.getScriptProperties();
