@@ -15,56 +15,57 @@
 html,body{height:100%;overflow:hidden;background:var(--bg);overscroll-behavior:none}
 body{font-family:"Baloo Bhaijaan 2",system-ui,sans-serif;color:var(--cream);
   background:radial-gradient(ellipse at 50% 40%,#154536 0%,var(--bg) 65%);
-  display:flex;flex-direction:column;height:100dvh;user-select:none;-webkit-user-select:none}
-#stage{flex:1;display:flex;align-items:center;justify-content:center;position:relative;min-height:0;padding:12px 8px 0}
-#wrap{position:relative;transition:transform .6s ease}
-/* اتجاه LTR داخلي للمكتبة؛ ترتيب الصفحات معكوس ليصير التقليب عربيًا */
-#book{direction:ltr}
-.page{background:#f4eddb;overflow:hidden}
-.page .in{position:relative;width:100%;height:100%}
-.page img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+  display:flex;flex-direction:column;height:100dvh;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:14px 10px 0}
+#wrap{position:relative;perspective:2200px;touch-action:none}
+#book{position:absolute;inset:0;transform-style:preserve-3d;box-shadow:0 18px 50px rgba(0,0,0,.45);border-radius:3px}
+.pg{position:absolute;inset:0;transform-origin:right center;transform-style:preserve-3d;will-change:transform}
+.pg.anim{transition:transform .55s cubic-bezier(.3,.7,.3,1)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;border-radius:3px}
+.front{background:#f4eddb}
+.front img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
+.back{transform:rotateY(180deg);background:linear-gradient(to left,#e6dcc2,#f6f0e0 40%,#efe6cf)}
+.shade{position:absolute;inset:0;pointer-events:none;opacity:0;
+  background:linear-gradient(to left,rgba(0,0,0,.28),rgba(0,0,0,.05) 35%,rgba(255,255,255,.12) 70%,rgba(0,0,0,.12))}
+.under{position:absolute;inset:0;pointer-events:none;background:rgba(0,0,0,.35);opacity:0;border-radius:3px}
+.spine{position:absolute;top:0;bottom:0;right:0;width:14px;pointer-events:none;
+  background:linear-gradient(to left,rgba(0,0,0,.22),transparent);z-index:2}
 .cta{position:absolute;left:35.5%;width:29%;top:81.6%;height:6%;border-radius:40px;display:block;z-index:5}
 .cta::after{content:"";position:absolute;inset:-3px;border-radius:40px;border:2px solid var(--gold2);animation:ring 1.8s ease-out infinite}
 @keyframes ring{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.15)}}
 
 /* دلالة التقليب */
-#hint{position:absolute;inset:0;pointer-events:none;z-index:20;opacity:0;transition:opacity .4s}
+#hint{position:absolute;inset:0;pointer-events:none;z-index:900;opacity:0;transition:opacity .4s}
 #hint.on{opacity:1}
-.peel{position:absolute;left:0;bottom:0;width:90px;height:90px;overflow:hidden}
+.peel{position:absolute;left:0;bottom:0;width:100px;height:100px;overflow:hidden}
 .peel i{position:absolute;left:0;bottom:0;width:0;height:0;
-  background:linear-gradient(45deg,#e9dfc4 0%,#fbf6ea 46%,rgba(0,0,0,.25) 50%,transparent 56%);
-  box-shadow:4px -4px 10px rgba(0,0,0,.25);border-top-right-radius:6px;
-  animation:peel 2.4s ease-in-out infinite}
-@keyframes peel{0%,15%{width:0;height:0}45%,60%{width:78px;height:78px}90%,100%{width:0;height:0}}
-.hand{position:absolute;left:30px;bottom:34px;font-size:34px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4));animation:swipe 2.4s ease-in-out infinite}
-@keyframes swipe{0%,15%{transform:translate(0,0) rotate(-10deg);opacity:0}25%{opacity:1}60%{transform:translate(70px,-20px) rotate(10deg);opacity:1}80%,100%{transform:translate(90px,-24px);opacity:0}}
-.tip{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(12,44,34,.92);color:var(--cream);
-  border:1px solid rgba(201,165,74,.5);padding:6px 16px;border-radius:30px;font-weight:700;font-size:15px;white-space:nowrap;
+  background:linear-gradient(45deg,#e3d8bb 0%,#fbf6ea 46%,rgba(0,0,0,.28) 50%,transparent 57%);
+  border-top-right-radius:8px;animation:peel 2.6s ease-in-out infinite}
+@keyframes peel{0%,12%{width:0;height:0}45%,60%{width:86px;height:86px}92%,100%{width:0;height:0}}
+.hand{position:absolute;left:26px;bottom:30px;font-size:36px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45));animation:swipe 2.6s ease-in-out infinite}
+@keyframes swipe{0%,12%{transform:translate(0,0) rotate(-12deg);opacity:0}22%{opacity:1}62%{transform:translate(90px,-24px) rotate(8deg);opacity:1}82%,100%{transform:translate(110px,-28px);opacity:0}}
+.tip{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(12,44,34,.93);color:var(--cream);
+  border:1px solid rgba(201,165,74,.55);padding:6px 16px;border-radius:30px;font-weight:700;font-size:15px;white-space:nowrap;
   box-shadow:0 6px 18px rgba(0,0,0,.35)}
 
-/* الشريط السفلي */
-#bar{display:flex;align-items:center;justify-content:center;gap:14px;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
-.nb{width:44px;height:44px;border-radius:50%;border:1px solid rgba(201,165,74,.45);background:rgba(16,57,44,.8);color:var(--gold2);
-  font-size:22px;display:grid;place-items:center;cursor:pointer;transition:opacity .2s,transform .15s}
+#bar{display:flex;align-items:center;justify-content:center;gap:14px;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+.nb{width:46px;height:46px;border-radius:50%;border:1px solid rgba(201,165,74,.45);background:rgba(16,57,44,.85);color:var(--gold2);
+  font:inherit;font-size:24px;line-height:1;display:grid;place-items:center;cursor:pointer;transition:opacity .2s,transform .15s}
 .nb:active{transform:scale(.92)}
 .nb:disabled{opacity:.3}
-#num{min-width:76px;text-align:center;font-weight:700;font-size:16px;color:var(--cream)}
+#num{min-width:70px;text-align:center;font-weight:700;font-size:17px}
 #num small{color:var(--muted);font-weight:500}
-#snd{font-size:18px}
-body.spread .tip{left:25%}
-#loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:50;color:var(--gold2);font-weight:700;transition:opacity .4s}
-#loading.hide{opacity:0;pointer-events:none}
+#snd{font-size:19px}
 </style>
 </head>
 <body>
-<div id="loading">جارٍ فتح الكتاب…</div>
 <div id="stage">
   <div id="wrap">
     <div id="book"></div>
     <div id="hint">
       <div class="peel"><i></i></div>
       <div class="hand">👆</div>
-      <div class="tip">اسحب الصفحة لتقليبها ←</div>
+      <div class="tip">اسحب الصفحة لليمين →</div>
     </div>
   </div>
 </div>
@@ -75,153 +76,217 @@ body.spread .tip{left:25%}
   <button class="nb" id="snd" aria-label="الصوت">🔊</button>
 </div>
 
-<script src="page-flip.browser.js"></script>
 <script>
 (function(){
   const N = 7, W = 595, H = 842;
-  const REGISTER_URL = "../"; // صفحة التسجيل
+  const REGISTER_URL = "../";
   const ar = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
   const $ = id => document.getElementById(id);
+  const wrap = $("wrap"), book = $("book");
 
-  // حجم الكتاب حسب الشاشة
+  /* ---------- الحجم ---------- */
   function fit(){
     const st = $("stage");
-    const aw = st.clientWidth - 16, ah = st.clientHeight - 12;
-    const spread = aw > ah * 1.15 && aw >= 900;          // صفحتين على الشاشات العريضة
-    const ratio = W / H * (spread ? 2 : 1);
-    let w = aw, h = w / ratio;
-    if (h > ah) { h = ah; w = h * ratio; }
-    $("wrap").style.width = Math.floor(w) + "px";
-    $("wrap").style.height = Math.floor(h) + "px";
-    return { spread, w: Math.floor(w) };
+    const aw = st.clientWidth - 20, ah = st.clientHeight - 14;
+    let w = aw, h = w * H / W;
+    if (h > ah) { h = ah; w = h * W / H; }
+    wrap.style.width = Math.floor(w) + "px";
+    wrap.style.height = Math.floor(h) + "px";
   }
-  const F = fit();
-  const SPREAD = F.spread;
-  if (SPREAD) document.body.classList.add("spread");
+  fit();
+  window.addEventListener("resize", fit);
 
-  // الصفحات بترتيب معكوس (آخر صفحة أولًا) عشان التقليب يكون عربي: من اليسار لليمين
-  // في عرض الصفحتين نضيف صفحة فاضية بعد الغلاف الخلفي عشان تنضبط الأزواج
-  const ORDER = SPREAD ? [7, 0, 6, 5, 4, 3, 2, 1] : [7, 6, 5, 4, 3, 2, 1];
-  const book = $("book");
-  ORDER.forEach((i, k) => {
-    const p = document.createElement("div");
-    p.className = "page";
-    if (k === 0 || k === ORDER.length - 1) p.dataset.density = "hard";
-    const inn = document.createElement("div"); inn.className = "in";
-    if (i) {
-      const img = document.createElement("img");
-      img.src = "pages/" + i + ".webp"; img.alt = "صفحة " + i; img.draggable = false;
-      if (i > 3) img.loading = "lazy";
-      inn.appendChild(img);
-    } else { inn.style.background = "#efe6cf"; }
-    if (i === N) {
-      const a = document.createElement("a");
-      a.className = "cta"; a.href = REGISTER_URL; a.setAttribute("aria-label", "بادر بحجز مقعدك");
-      inn.appendChild(a);
-    }
-    p.appendChild(inn);
-    book.appendChild(p);
-  });
-  const LAST = ORDER.length - 1;
+  /* ---------- الصفحات ----------
+     الكعب على اليمين (كتاب عربي): الصفحة تنقلب حول حافتها اليمنى،
+     فالتالي = سحب من اليسار لليمين، والسابق = سحب من اليمين لليسار */
+  const pages = [];
+  for (let i = 1; i <= N; i++) {
+    const pg = document.createElement("div"); pg.className = "pg";
+    const f = document.createElement("div"); f.className = "face front";
+    const img = document.createElement("img"); img.src = "pages/" + i + ".webp"; img.alt = "صفحة " + i; img.draggable = false;
+    f.appendChild(img);
+    if (i === N) { const a = document.createElement("a"); a.className = "cta"; a.href = REGISTER_URL; a.setAttribute("aria-label", "بادر بحجز مقعدك"); f.appendChild(a); }
+    const sh = document.createElement("div"); sh.className = "shade"; f.appendChild(sh);
+    const sp = document.createElement("div"); sp.className = "spine"; f.appendChild(sp);
+    const un = document.createElement("div"); un.className = "under"; f.appendChild(un);
+    const b = document.createElement("div"); b.className = "face back";
+    pg.appendChild(f); pg.appendChild(b);
+    book.appendChild(pg);
+    pages.push({ el: pg, shade: sh, under: un, angle: 0 });
+  }
 
-  const pf = new St.PageFlip(book, {
-    width: W, height: H, size: "stretch",
-    // على الجوال: minWidth أكبر من نصف العرض يجبر المكتبة على صفحة وحدة
-    minWidth: SPREAD ? 150 : Math.ceil(F.w / 2) + 2, maxWidth: 3000, minHeight: 150, maxHeight: 4200,
-    showCover: true, usePortrait: true, autoSize: true,
-    maxShadowOpacity: 0.45, flippingTime: 750, mobileScrollSupport: false,
-    startPage: LAST, showPageCorners: true, clickEventForward: true, swipeDistance: 20
-  });
-  pf.loadFromHTML(document.querySelectorAll(".page"));
+  let cur = 0;            // الصفحة الظاهرة (0 = الغلاف)
+  let busy = false;
 
-  // صوت تقليب الصفحة (يتولّد بالمتصفح)
-  let ctx = null, soundOn = true;
+  function setAngle(p, a){
+    p.angle = a;
+    p.el.style.transform = "rotateY(" + a + "deg)";
+    const s = Math.sin(a * Math.PI / 180);
+    p.shade.style.opacity = (a > 0 && a < 180) ? (0.25 + 0.75 * s).toFixed(3) : 0;
+  }
+  function layout(){
+    pages.forEach((p, i) => {
+      p.el.classList.remove("anim");
+      if (i < cur) { setAngle(p, 180); p.el.style.visibility = "hidden"; p.el.style.zIndex = 0; }
+      else { setAngle(p, 0); p.el.style.visibility = (i <= cur + 1) ? "visible" : "hidden"; p.el.style.zIndex = N - i; }
+      p.under.style.opacity = 0;
+    });
+    $("num").innerHTML = ar(cur + 1) + " <small>/ " + ar(N) + "</small>";
+    $("back").disabled = cur <= 0;
+    $("next").disabled = cur >= N - 1;
+  }
+  layout();
+
+  /* ---------- الصوت (ملف صوتي يتولّد بالمتصفح: يشتغل على الآيفون) ---------- */
+  let soundOn = true;
   try { soundOn = localStorage.getItem("k4_snd") !== "0"; } catch(e){}
   $("snd").textContent = soundOn ? "🔊" : "🔇";
-  function unlock(){ if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} } if (ctx && ctx.state === "suspended") ctx.resume(); }
-  ["pointerdown","touchstart","mousedown","keydown"].forEach(ev => window.addEventListener(ev, unlock, { passive:true }));
-  function flipSound(){
-    if (!soundOn || !ctx) return;
-    const t = ctx.currentTime, dur = 0.42;
-    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) {
-      const x = i / d.length;
-      const env = Math.pow(Math.sin(Math.PI * Math.min(1, x * 1.15)), 1.6) * (0.7 + 0.3 * Math.random());
-      d[i] = (Math.random() * 2 - 1) * env;
+  function makeWav(){
+    const sr = 22050, dur = 0.45, n = Math.floor(sr * dur);
+    const data = new Float32Array(n);
+    let lp = 0, lp2 = 0;
+    for (let i = 0; i < n; i++) {
+      const x = i / n;
+      const env = Math.pow(Math.sin(Math.PI * Math.min(1, x * 1.1)), 1.4) * (0.6 + 0.4 * Math.random());
+      const w = Math.random() * 2 - 1;
+      const k = 0.18 + 0.5 * Math.sin(Math.PI * x);      // يتغير لون الصوت مثل حفيف الورق
+      lp += k * (w - lp); lp2 += 0.05 * (lp - lp2);
+      data[i] = (lp - lp2) * env * 1.6;
+      if (x > 0.82 && x < 0.86) data[i] += Math.sin(i * 0.09) * 0.25 * (1 - (x - 0.82) / 0.04); // نقرة نهاية الورقة
     }
-    const src = ctx.createBufferSource(); src.buffer = buf;
-    const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 0.8;
-    bp.frequency.setValueAtTime(900, t); bp.frequency.exponentialRampToValueAtTime(3800, t + dur * 0.55); bp.frequency.exponentialRampToValueAtTime(1500, t + dur);
-    const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 350;
-    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(bp).connect(hp).connect(g).connect(ctx.destination);
-    src.start(t);
-    // نقرة خفيفة لنهاية الورقة
-    const o = ctx.createOscillator(), og = ctx.createGain();
-    o.frequency.value = 180; og.gain.setValueAtTime(0.0001, t + dur * 0.8); og.gain.exponentialRampToValueAtTime(0.12, t + dur * 0.82); og.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.95);
-    o.connect(og).connect(ctx.destination); o.start(t + dur * 0.78); o.stop(t + dur);
+    const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    ws(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); ws(8, "WAVE"); ws(12, "fmt ");
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    ws(36, "data"); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, data[i])) * 0x7fff, true);
+    return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+  }
+  const wavUrl = makeWav();
+  const pool = [0, 1, 2].map(() => { const a = new Audio(wavUrl); a.preload = "auto"; a.volume = 0.9; return a; });
+  let pi = 0, unlocked = false;
+  function unlock(){
+    if (unlocked) return; unlocked = true;
+    pool.forEach(a => { a.muted = true; const pr = a.play(); if (pr) pr.then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; unlocked = false; }); });
+  }
+  ["touchend", "pointerup", "click", "keydown"].forEach(ev => window.addEventListener(ev, unlock, { passive: true }));
+  function flipSound(){
+    if (!soundOn) return;
+    const a = pool[pi++ % pool.length];
+    try { a.muted = false; a.currentTime = 0; const pr = a.play(); if (pr) pr.catch(() => {}); } catch(e){}
   }
   $("snd").onclick = () => {
     soundOn = !soundOn; $("snd").textContent = soundOn ? "🔊" : "🔇";
     try { localStorage.setItem("k4_snd", soundOn ? "1" : "0"); } catch(e){}
-    unlock(); if (soundOn) flipSound();
+    if (soundOn) flipSound();
   };
 
-  // رقم الصفحة بالعربي
-  function update(){
-    const idx = pf.getCurrentPageIndex();
-    let nums = [ORDER[idx]];
-    if (SPREAD && idx > 0 && idx < LAST) nums = idx % 2 ? [ORDER[idx], ORDER[idx + 1]] : [ORDER[idx - 1], ORDER[idx]];
-    nums = nums.filter(Boolean).sort((a, b) => a - b);
-    $("num").innerHTML = nums.map(ar).join("–") + " <small>/ " + ar(N) + "</small>";
-    $("back").disabled = idx >= LAST;
-    $("next").disabled = idx <= 0;
-    if (SPREAD) $("wrap").style.transform = idx >= LAST ? "translateX(25%)" : idx <= 0 ? "translateX(-25%)" : "none";
+  /* ---------- التقليب ---------- */
+  function finish(p, target, done){
+    p.el.classList.add("anim");
+    requestAnimationFrame(() => {
+      setAngle(p, target);
+      const next = pages[pages.indexOf(p) + 1];
+      if (next) { next.under.style.transition = "opacity .55s"; next.under.style.opacity = 0; }
+    });
+    let ended = false;
+    const end = () => { if (ended) return; ended = true; p.el.removeEventListener("transitionend", end); if (next0) next0.under.style.transition = ""; done(); busy = false; };
+    const next0 = pages[pages.indexOf(p) + 1];
+    p.el.addEventListener("transitionend", end);
+    setTimeout(end, 700);
   }
+  function prepForward(){ const p = pages[cur]; p.el.style.zIndex = 50; p.el.style.visibility = "visible"; if (pages[cur + 1]) pages[cur + 1].el.style.visibility = "visible"; return p; }
+  function prepBack(){ const p = pages[cur - 1]; p.el.classList.remove("anim"); p.el.style.zIndex = 50; p.el.style.visibility = "visible"; return p; }
 
-  let flipped = false;
-  pf.on("changeState", e => { if (e.data === "flipping") flipSound(); });
-  pf.on("flip", () => { update(); if (!flipped) { flipped = true; stopHint(); } });
-  pf.on("init", () => { update(); setTimeout(() => $("loading").classList.add("hide"), 200); startHint(); });
-  setTimeout(() => $("loading").classList.add("hide"), 2500);
+  function goNext(){
+    if (busy || cur >= N - 1) return;
+    busy = true; userFlipped();
+    const p = prepForward(); flipSound();
+    finish(p, 180, () => { cur++; layout(); });
+  }
+  function goBack(){
+    if (busy || cur <= 0) return;
+    busy = true; userFlipped();
+    const p = prepBack(); flipSound();
+    requestAnimationFrame(() => finish(p, 0, () => { cur--; layout(); }));
+  }
+  $("next").onclick = goNext;
+  $("back").onclick = goBack;
+  window.addEventListener("keydown", e => { if (e.key === "ArrowLeft") goNext(); if (e.key === "ArrowRight") goBack(); });
 
-  // التالي = يسار (عربي)، السابق = يمين
-  $("next").onclick = () => { unlock(); pf.flipPrev("bottom"); };
-  $("back").onclick = () => { unlock(); pf.flipNext("bottom"); };
-  window.addEventListener("keydown", e => {
-    if (e.key === "ArrowLeft") pf.flipPrev("bottom");
-    if (e.key === "ArrowRight") pf.flipNext("bottom");
+  /* السحب باللمس أو الماوس */
+  let drag = null;
+  wrap.addEventListener("pointerdown", e => {
+    if (busy) return;
+    if (e.target.closest(".cta")) return;
+    drag = { x: e.clientX, y: e.clientY, t: performance.now(), dir: 0, p: null, lastX: e.clientX, lastT: performance.now(), v: 0 };
+    try { wrap.setPointerCapture(e.pointerId); } catch(err){}
   });
-
-  // دلالة: زاوية الصفحة تنطوي من تحت يسار + يد تسحب
-  let hintTimer = null, peekTimer = null;
-  function peek(){
-    // طيّة حقيقية للزاوية عن طريق محاكاة حركة الماوس عند الزاوية
-    const r = book.getBoundingClientRect();
-    const el = book.querySelector(".stf__block") || book;
-    const fire = (x, y) => el.dispatchEvent(new MouseEvent("mousemove", { clientX: x, clientY: y, bubbles: true }));
-    let k = 0;
-    const steps = [[r.left + 4, r.bottom - 4], [r.left + 18, r.bottom - 18], [r.left + 34, r.bottom - 34], [r.left + 46, r.bottom - 46], [r.left + 34, r.bottom - 34], [r.left + 16, r.bottom - 16], [r.left + r.width / 2, r.top + r.height / 2]];
-    (function go(){ if (flipped || k >= steps.length) return; fire(steps[k][0], steps[k][1]); k++; peekTimer = setTimeout(go, k === 4 ? 500 : 90); })();
+  wrap.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    const now = performance.now();
+    drag.v = (e.clientX - drag.lastX) / Math.max(1, now - drag.lastT); drag.lastX = e.clientX; drag.lastT = now;
+    const w = wrap.clientWidth;
+    if (!drag.dir) {
+      if (Math.abs(dx) < 8) return;
+      if (dx > 0 && cur < N - 1) { drag.dir = 1; drag.p = prepForward(); }
+      else if (dx < 0 && cur > 0) { drag.dir = -1; drag.p = prepBack(); }
+      else { drag.dir = 2; return; }
+      userFlipped();
+    }
+    if (drag.dir === 2) return;
+    const f = Math.max(0, Math.min(1, Math.abs(dx) / (w * 0.95)));
+    const a = drag.dir === 1 ? f * 180 : 180 - f * 180;
+    setAngle(drag.p, a);
+    const nxt = pages[pages.indexOf(drag.p) + 1];
+    if (nxt) nxt.under.style.opacity = (0.6 * (1 - a / 180)).toFixed(3);
+  });
+  function endDrag(e){
+    if (!drag) return;
+    const d = drag; drag = null;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (!d.dir) {
+      // ضغطة: يسار الصفحة = التالي، يمينها = السابق
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) {
+        const r = wrap.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+        if (x < 0.4) goNext(); else if (x > 0.6) goBack();
+      }
+      return;
+    }
+    if (d.dir === 2) return;
+    busy = true;
+    const a = d.p.angle;
+    if (d.dir === 1) {
+      const commit = a > 55 || d.v > 0.35;
+      if (commit) { flipSound(); finish(d.p, 180, () => { cur++; layout(); }); }
+      else finish(d.p, 0, () => layout());
+    } else {
+      const commit = a < 125 || d.v < -0.35;
+      if (commit) { flipSound(); finish(d.p, 0, () => { cur--; layout(); }); }
+      else finish(d.p, 180, () => layout());
+    }
   }
-  function startHint(){
-    setTimeout(() => {
-      if (flipped) return;
-      $("hint").classList.add("on");
-      peek();
-      hintTimer = setInterval(() => { if (!flipped) peek(); }, 4000);
-    }, 900);
-  }
-  function stopHint(){ $("hint").classList.remove("on"); clearInterval(hintTimer); clearTimeout(peekTimer); }
+  wrap.addEventListener("pointerup", endDrag);
+  wrap.addEventListener("pointercancel", endDrag);
 
-  // إعادة الضبط عند تدوير الشاشة
-  let rt;
-  window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => {
-    const f = fit();
-    if (f.spread !== SPREAD) { location.reload(); return; }
-    try { pf.update(); } catch(e){} update();
-  }, 200); });
+  /* ---------- دلالة أول مرة: الزاوية تنطوي + الصفحة ترتفع شوي ---------- */
+  let flippedOnce = false, hintTimer = null;
+  function userFlipped(){ if (flippedOnce) return; flippedOnce = true; $("hint").classList.remove("on"); clearInterval(hintTimer); }
+  function nudge(){
+    if (flippedOnce || busy || drag || cur !== 0) return;
+    const p = pages[0];
+    p.el.classList.add("anim");
+    setAngle(p, 24);
+    setTimeout(() => { if (!drag && !busy) { setAngle(p, 0); setTimeout(() => p.el.classList.remove("anim"), 600); } }, 650);
+  }
+  setTimeout(() => {
+    if (flippedOnce) return;
+    $("hint").classList.add("on");
+    nudge();
+    hintTimer = setInterval(nudge, 3800);
+  }, 900);
 })();
 </script>
 </body>
