@@ -55,7 +55,6 @@ body{font-family:"Baloo Bhaijaan 2",system-ui,sans-serif;color:var(--cream);
 .nb:disabled{opacity:.3}
 #num{min-width:70px;text-align:center;font-weight:700;font-size:17px}
 #num small{color:var(--muted);font-weight:500}
-#snd{font-size:19px}
 </style>
 </head>
 <body>
@@ -73,7 +72,6 @@ body{font-family:"Baloo Bhaijaan 2",system-ui,sans-serif;color:var(--cream);
   <button class="nb" id="back" aria-label="الصفحة السابقة">›</button>
   <div id="num">١ <small>/ ٧</small></div>
   <button class="nb" id="next" aria-label="الصفحة التالية">‹</button>
-  <button class="nb" id="snd" aria-label="الصوت">🔊</button>
 </div>
 
 <script>
@@ -137,51 +135,6 @@ body{font-family:"Baloo Bhaijaan 2",system-ui,sans-serif;color:var(--cream);
   }
   layout();
 
-  /* ---------- الصوت (ملف صوتي يتولّد بالمتصفح: يشتغل على الآيفون) ---------- */
-  let soundOn = true;
-  try { soundOn = localStorage.getItem("k4_snd") !== "0"; } catch(e){}
-  $("snd").textContent = soundOn ? "🔊" : "🔇";
-  function makeWav(){
-    const sr = 22050, dur = 0.45, n = Math.floor(sr * dur);
-    const data = new Float32Array(n);
-    let lp = 0, lp2 = 0;
-    for (let i = 0; i < n; i++) {
-      const x = i / n;
-      const env = Math.pow(Math.sin(Math.PI * Math.min(1, x * 1.1)), 1.4) * (0.6 + 0.4 * Math.random());
-      const w = Math.random() * 2 - 1;
-      const k = 0.18 + 0.5 * Math.sin(Math.PI * x);      // يتغير لون الصوت مثل حفيف الورق
-      lp += k * (w - lp); lp2 += 0.05 * (lp - lp2);
-      data[i] = (lp - lp2) * env * 1.6;
-      if (x > 0.82 && x < 0.86) data[i] += Math.sin(i * 0.09) * 0.25 * (1 - (x - 0.82) / 0.04); // نقرة نهاية الورقة
-    }
-    const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
-    const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-    ws(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); ws(8, "WAVE"); ws(12, "fmt ");
-    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
-    ws(36, "data"); v.setUint32(40, n * 2, true);
-    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, data[i])) * 0x7fff, true);
-    return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
-  }
-  const wavUrl = makeWav();
-  const pool = [0, 1, 2].map(() => { const a = new Audio(wavUrl); a.preload = "auto"; a.volume = 0.9; return a; });
-  let pi = 0, unlocked = false;
-  function unlock(){
-    if (unlocked) return; unlocked = true;
-    pool.forEach(a => { a.muted = true; const pr = a.play(); if (pr) pr.then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; unlocked = false; }); });
-  }
-  ["touchend", "pointerup", "click", "keydown"].forEach(ev => window.addEventListener(ev, unlock, { passive: true }));
-  function flipSound(){
-    if (!soundOn) return;
-    const a = pool[pi++ % pool.length];
-    try { a.muted = false; a.currentTime = 0; const pr = a.play(); if (pr) pr.catch(() => {}); } catch(e){}
-  }
-  $("snd").onclick = () => {
-    soundOn = !soundOn; $("snd").textContent = soundOn ? "🔊" : "🔇";
-    try { localStorage.setItem("k4_snd", soundOn ? "1" : "0"); } catch(e){}
-    if (soundOn) flipSound();
-  };
-
   /* ---------- التقليب ---------- */
   function finish(p, target, done){
     p.el.classList.add("anim");
@@ -202,13 +155,13 @@ body{font-family:"Baloo Bhaijaan 2",system-ui,sans-serif;color:var(--cream);
   function goNext(){
     if (busy || cur >= N - 1) return;
     busy = true; userFlipped();
-    const p = prepForward(); flipSound();
+    const p = prepForward();
     finish(p, 180, () => { cur++; layout(); });
   }
   function goBack(){
     if (busy || cur <= 0) return;
     busy = true; userFlipped();
-    const p = prepBack(); flipSound();
+    const p = prepBack();
     requestAnimationFrame(() => finish(p, 0, () => { cur--; layout(); }));
   }
   $("next").onclick = goNext;
@@ -260,11 +213,11 @@ body{font-family:"Baloo Bhaijaan 2",system-ui,sans-serif;color:var(--cream);
     const a = d.p.angle;
     if (d.dir === 1) {
       const commit = a > 55 || d.v > 0.35;
-      if (commit) { flipSound(); finish(d.p, 180, () => { cur++; layout(); }); }
+      if (commit) { finish(d.p, 180, () => { cur++; layout(); }); }
       else finish(d.p, 0, () => layout());
     } else {
       const commit = a < 125 || d.v < -0.35;
-      if (commit) { flipSound(); finish(d.p, 0, () => { cur--; layout(); }); }
+      if (commit) { finish(d.p, 0, () => { cur--; layout(); }); }
       else finish(d.p, 180, () => layout());
     }
   }
