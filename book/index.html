@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>على خطى الحبيب ٤ — دليل الرحلة</title>
+<meta name="theme-color" content="#0c2c22">
+<link rel="preload" as="image" href="pages/1.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c2c22;--gold:#c9a54a;--gold2:#e0c06d;--cream:#f4eddb;--muted:#a9bfb3}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);overscroll-behavior:none}
+body{font-family:"Baloo Bhaijaan 2",system-ui,sans-serif;color:var(--cream);
+  background:radial-gradient(ellipse at 50% 40%,#154536 0%,var(--bg) 65%);
+  display:flex;flex-direction:column;height:100dvh;user-select:none;-webkit-user-select:none}
+#stage{flex:1;display:flex;align-items:center;justify-content:center;position:relative;min-height:0;padding:12px 8px 0}
+#wrap{position:relative;transition:transform .6s ease}
+/* اتجاه LTR داخلي للمكتبة؛ ترتيب الصفحات معكوس ليصير التقليب عربيًا */
+#book{direction:ltr}
+.page{background:#f4eddb;overflow:hidden}
+.page .in{position:relative;width:100%;height:100%}
+.page img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.cta{position:absolute;left:35.5%;width:29%;top:81.6%;height:6%;border-radius:40px;display:block;z-index:5}
+.cta::after{content:"";position:absolute;inset:-3px;border-radius:40px;border:2px solid var(--gold2);animation:ring 1.8s ease-out infinite}
+@keyframes ring{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.15)}}
+
+/* دلالة التقليب */
+#hint{position:absolute;inset:0;pointer-events:none;z-index:20;opacity:0;transition:opacity .4s}
+#hint.on{opacity:1}
+.peel{position:absolute;left:0;bottom:0;width:90px;height:90px;overflow:hidden}
+.peel i{position:absolute;left:0;bottom:0;width:0;height:0;
+  background:linear-gradient(45deg,#e9dfc4 0%,#fbf6ea 46%,rgba(0,0,0,.25) 50%,transparent 56%);
+  box-shadow:4px -4px 10px rgba(0,0,0,.25);border-top-right-radius:6px;
+  animation:peel 2.4s ease-in-out infinite}
+@keyframes peel{0%,15%{width:0;height:0}45%,60%{width:78px;height:78px}90%,100%{width:0;height:0}}
+.hand{position:absolute;left:30px;bottom:34px;font-size:34px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4));animation:swipe 2.4s ease-in-out infinite}
+@keyframes swipe{0%,15%{transform:translate(0,0) rotate(-10deg);opacity:0}25%{opacity:1}60%{transform:translate(70px,-20px) rotate(10deg);opacity:1}80%,100%{transform:translate(90px,-24px);opacity:0}}
+.tip{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(12,44,34,.92);color:var(--cream);
+  border:1px solid rgba(201,165,74,.5);padding:6px 16px;border-radius:30px;font-weight:700;font-size:15px;white-space:nowrap;
+  box-shadow:0 6px 18px rgba(0,0,0,.35)}
+
+/* الشريط السفلي */
+#bar{display:flex;align-items:center;justify-content:center;gap:14px;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.nb{width:44px;height:44px;border-radius:50%;border:1px solid rgba(201,165,74,.45);background:rgba(16,57,44,.8);color:var(--gold2);
+  font-size:22px;display:grid;place-items:center;cursor:pointer;transition:opacity .2s,transform .15s}
+.nb:active{transform:scale(.92)}
+.nb:disabled{opacity:.3}
+#num{min-width:76px;text-align:center;font-weight:700;font-size:16px;color:var(--cream)}
+#num small{color:var(--muted);font-weight:500}
+#snd{font-size:18px}
+body.spread .tip{left:25%}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:50;color:var(--gold2);font-weight:700;transition:opacity .4s}
+#loading.hide{opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="loading">جارٍ فتح الكتاب…</div>
+<div id="stage">
+  <div id="wrap">
+    <div id="book"></div>
+    <div id="hint">
+      <div class="peel"><i></i></div>
+      <div class="hand">👆</div>
+      <div class="tip">اسحب الصفحة لتقليبها ←</div>
+    </div>
+  </div>
+</div>
+<div id="bar">
+  <button class="nb" id="back" aria-label="الصفحة السابقة">›</button>
+  <div id="num">١ <small>/ ٧</small></div>
+  <button class="nb" id="next" aria-label="الصفحة التالية">‹</button>
+  <button class="nb" id="snd" aria-label="الصوت">🔊</button>
+</div>
+
+<script src="page-flip.browser.js"></script>
+<script>
+(function(){
+  const N = 7, W = 595, H = 842;
+  const REGISTER_URL = "../"; // صفحة التسجيل
+  const ar = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+  const $ = id => document.getElementById(id);
+
+  // حجم الكتاب حسب الشاشة
+  function fit(){
+    const st = $("stage");
+    const aw = st.clientWidth - 16, ah = st.clientHeight - 12;
+    const spread = aw > ah * 1.15 && aw >= 900;          // صفحتين على الشاشات العريضة
+    const ratio = W / H * (spread ? 2 : 1);
+    let w = aw, h = w / ratio;
+    if (h > ah) { h = ah; w = h * ratio; }
+    $("wrap").style.width = Math.floor(w) + "px";
+    $("wrap").style.height = Math.floor(h) + "px";
+    return { spread, w: Math.floor(w) };
+  }
+  const F = fit();
+  const SPREAD = F.spread;
+  if (SPREAD) document.body.classList.add("spread");
+
+  // الصفحات بترتيب معكوس (آخر صفحة أولًا) عشان التقليب يكون عربي: من اليسار لليمين
+  // في عرض الصفحتين نضيف صفحة فاضية بعد الغلاف الخلفي عشان تنضبط الأزواج
+  const ORDER = SPREAD ? [7, 0, 6, 5, 4, 3, 2, 1] : [7, 6, 5, 4, 3, 2, 1];
+  const book = $("book");
+  ORDER.forEach((i, k) => {
+    const p = document.createElement("div");
+    p.className = "page";
+    if (k === 0 || k === ORDER.length - 1) p.dataset.density = "hard";
+    const inn = document.createElement("div"); inn.className = "in";
+    if (i) {
+      const img = document.createElement("img");
+      img.src = "pages/" + i + ".webp"; img.alt = "صفحة " + i; img.draggable = false;
+      if (i > 3) img.loading = "lazy";
+      inn.appendChild(img);
+    } else { inn.style.background = "#efe6cf"; }
+    if (i === N) {
+      const a = document.createElement("a");
+      a.className = "cta"; a.href = REGISTER_URL; a.setAttribute("aria-label", "بادر بحجز مقعدك");
+      inn.appendChild(a);
+    }
+    p.appendChild(inn);
+    book.appendChild(p);
+  });
+  const LAST = ORDER.length - 1;
+
+  const pf = new St.PageFlip(book, {
+    width: W, height: H, size: "stretch",
+    // على الجوال: minWidth أكبر من نصف العرض يجبر المكتبة على صفحة وحدة
+    minWidth: SPREAD ? 150 : Math.ceil(F.w / 2) + 2, maxWidth: 3000, minHeight: 150, maxHeight: 4200,
+    showCover: true, usePortrait: true, autoSize: true,
+    maxShadowOpacity: 0.45, flippingTime: 750, mobileScrollSupport: false,
+    startPage: LAST, showPageCorners: true, clickEventForward: true, swipeDistance: 20
+  });
+  pf.loadFromHTML(document.querySelectorAll(".page"));
+
+  // صوت تقليب الصفحة (يتولّد بالمتصفح)
+  let ctx = null, soundOn = true;
+  try { soundOn = localStorage.getItem("k4_snd") !== "0"; } catch(e){}
+  $("snd").textContent = soundOn ? "🔊" : "🔇";
+  function unlock(){ if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} } if (ctx && ctx.state === "suspended") ctx.resume(); }
+  ["pointerdown","touchstart","mousedown","keydown"].forEach(ev => window.addEventListener(ev, unlock, { passive:true }));
+  function flipSound(){
+    if (!soundOn || !ctx) return;
+    const t = ctx.currentTime, dur = 0.42;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      const x = i / d.length;
+      const env = Math.pow(Math.sin(Math.PI * Math.min(1, x * 1.15)), 1.6) * (0.7 + 0.3 * Math.random());
+      d[i] = (Math.random() * 2 - 1) * env;
+    }
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 0.8;
+    bp.frequency.setValueAtTime(900, t); bp.frequency.exponentialRampToValueAtTime(3800, t + dur * 0.55); bp.frequency.exponentialRampToValueAtTime(1500, t + dur);
+    const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 350;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bp).connect(hp).connect(g).connect(ctx.destination);
+    src.start(t);
+    // نقرة خفيفة لنهاية الورقة
+    const o = ctx.createOscillator(), og = ctx.createGain();
+    o.frequency.value = 180; og.gain.setValueAtTime(0.0001, t + dur * 0.8); og.gain.exponentialRampToValueAtTime(0.12, t + dur * 0.82); og.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.95);
+    o.connect(og).connect(ctx.destination); o.start(t + dur * 0.78); o.stop(t + dur);
+  }
+  $("snd").onclick = () => {
+    soundOn = !soundOn; $("snd").textContent = soundOn ? "🔊" : "🔇";
+    try { localStorage.setItem("k4_snd", soundOn ? "1" : "0"); } catch(e){}
+    unlock(); if (soundOn) flipSound();
+  };
+
+  // رقم الصفحة بالعربي
+  function update(){
+    const idx = pf.getCurrentPageIndex();
+    let nums = [ORDER[idx]];
+    if (SPREAD && idx > 0 && idx < LAST) nums = idx % 2 ? [ORDER[idx], ORDER[idx + 1]] : [ORDER[idx - 1], ORDER[idx]];
+    nums = nums.filter(Boolean).sort((a, b) => a - b);
+    $("num").innerHTML = nums.map(ar).join("–") + " <small>/ " + ar(N) + "</small>";
+    $("back").disabled = idx >= LAST;
+    $("next").disabled = idx <= 0;
+    if (SPREAD) $("wrap").style.transform = idx >= LAST ? "translateX(25%)" : idx <= 0 ? "translateX(-25%)" : "none";
+  }
+
+  let flipped = false;
+  pf.on("changeState", e => { if (e.data === "flipping") flipSound(); });
+  pf.on("flip", () => { update(); if (!flipped) { flipped = true; stopHint(); } });
+  pf.on("init", () => { update(); setTimeout(() => $("loading").classList.add("hide"), 200); startHint(); });
+  setTimeout(() => $("loading").classList.add("hide"), 2500);
+
+  // التالي = يسار (عربي)، السابق = يمين
+  $("next").onclick = () => { unlock(); pf.flipPrev("bottom"); };
+  $("back").onclick = () => { unlock(); pf.flipNext("bottom"); };
+  window.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft") pf.flipPrev("bottom");
+    if (e.key === "ArrowRight") pf.flipNext("bottom");
+  });
+
+  // دلالة: زاوية الصفحة تنطوي من تحت يسار + يد تسحب
+  let hintTimer = null, peekTimer = null;
+  function peek(){
+    // طيّة حقيقية للزاوية عن طريق محاكاة حركة الماوس عند الزاوية
+    const r = book.getBoundingClientRect();
+    const el = book.querySelector(".stf__block") || book;
+    const fire = (x, y) => el.dispatchEvent(new MouseEvent("mousemove", { clientX: x, clientY: y, bubbles: true }));
+    let k = 0;
+    const steps = [[r.left + 4, r.bottom - 4], [r.left + 18, r.bottom - 18], [r.left + 34, r.bottom - 34], [r.left + 46, r.bottom - 46], [r.left + 34, r.bottom - 34], [r.left + 16, r.bottom - 16], [r.left + r.width / 2, r.top + r.height / 2]];
+    (function go(){ if (flipped || k >= steps.length) return; fire(steps[k][0], steps[k][1]); k++; peekTimer = setTimeout(go, k === 4 ? 500 : 90); })();
+  }
+  function startHint(){
+    setTimeout(() => {
+      if (flipped) return;
+      $("hint").classList.add("on");
+      peek();
+      hintTimer = setInterval(() => { if (!flipped) peek(); }, 4000);
+    }, 900);
+  }
+  function stopHint(){ $("hint").classList.remove("on"); clearInterval(hintTimer); clearTimeout(peekTimer); }
+
+  // إعادة الضبط عند تدوير الشاشة
+  let rt;
+  window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => {
+    const f = fit();
+    if (f.spread !== SPREAD) { location.reload(); return; }
+    try { pf.update(); } catch(e){} update();
+  }, 200); });
+})();
+</script>
+</body>
+</html>
