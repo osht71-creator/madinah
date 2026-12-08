@@ -65,6 +65,30 @@ input:focus{border-color:var(--gold)}
 .ph a{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;text-decoration:none;font-size:14px}
 .ph a.c{background:rgba(201,165,74,.18);color:var(--gold2)}
 .ph a.w{background:rgba(37,211,102,.18);color:#5ee58f}
+.acts{grid-column:1/-1;display:flex;gap:8px;margin-top:8px}
+.msg{flex:1;font:inherit;font-weight:700;font-size:15px;border:0;border-radius:12px;padding:8px;cursor:pointer;background:#25d366;color:#0b2a1a}
+.del{font:inherit;font-weight:600;font-size:14px;border:1px solid rgba(255,155,138,.4);background:transparent;color:#ffb4a6;border-radius:12px;padding:8px 14px;cursor:pointer}
+.sets{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;padding:0 14px}
+.sets summary{cursor:pointer;font-weight:700;padding:10px 0;list-style:none}
+.sets summary::-webkit-details-marker{display:none}
+.sets .f{margin-bottom:10px}
+.sets label{display:block;font-size:14px;color:var(--muted);margin-bottom:4px}
+.sets input{font-size:15px;padding:8px 12px}
+.sets .row2{display:flex;gap:8px;align-items:center}
+.sets .row2 span{color:var(--muted);font-size:14px;white-space:nowrap}
+.sets .save{width:100%;margin:2px 0 12px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:100}
+#modal.on{display:flex}
+.sheet{background:#0f3529;border:1px solid var(--line);border-radius:20px 20px 0 0;width:100%;max-width:560px;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.sheet h3{font-size:18px;margin-bottom:4px}
+.sheet .who{color:var(--muted);font-size:14px;margin-bottom:10px}
+.seg{display:flex;background:#0a261d;border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:10px}
+.seg button{flex:1;font:inherit;font-weight:700;font-size:15px;border:0;background:transparent;color:var(--muted);padding:7px;border-radius:9px;cursor:pointer}
+.seg button.on{background:var(--gold);color:#163327}
+.sheet textarea{width:100%;min-height:270px;font:inherit;font-size:15px;line-height:1.7;color:var(--cream);background:#0a261d;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;outline:none;resize:vertical}
+.sheet .warn{color:#f3d98a;font-size:13px;margin-top:6px;display:none}
+.sheet .go{display:block;text-align:center;text-decoration:none;margin-top:12px;font-weight:800;font-size:18px;padding:11px;border-radius:30px;background:#25d366;color:#0b2a1a}
+.sheet .x{display:block;width:100%;margin-top:8px}
 .empty{text-align:center;color:var(--muted);padding:40px 10px}
 .demo{background:#3a2f0f;color:#f3d98a;border:1px dashed var(--gold);border-radius:10px;padding:8px;font-size:13px;text-align:center;margin-bottom:12px;display:none}
 #app{display:none}
@@ -114,8 +138,28 @@ input:focus{border-color:var(--gold)}
       <button class="chip" data-f="paid">سدّد</button>
     </div>
 
+    <details class="sets" id="sets">
+      <summary>⚙️ إعدادات الرسائل</summary>
+      <div class="f"><label>رابط قروب الطلاب (واتساب)</label><input id="sLink" dir="ltr" placeholder="https://chat.whatsapp.com/..."></div>
+      <div class="f"><label>عدد المسدّدين اللي يظهر في رسالة السداد</label>
+        <div class="row2"><input id="sPaidShown" type="number" min="0" max="20" inputmode="numeric"><span id="sLeft">المتبقي: ٧ من ٢٠</span></div></div>
+      <button class="btn gold save" id="sSave">حفظ الإعدادات</button>
+    </details>
+
     <div class="list" id="list"></div>
   </section>
+</div>
+
+<div id="modal">
+  <div class="sheet">
+    <h3 id="mTitle">رسالة</h3>
+    <div class="who" id="mWho"></div>
+    <div class="seg"><button data-to="parent" class="on">ولي الأمر</button><button data-to="student">الطالب</button></div>
+    <textarea id="mText"></textarea>
+    <div class="warn" id="mWarn">ما حطيت رابط القروب للحين — أضفه من «إعدادات الرسائل»</div>
+    <a class="go" id="mGo" target="_blank" rel="noopener">إرسال عبر واتساب</a>
+    <button class="btn x" id="mClose">إغلاق</button>
+  </div>
 </div>
 
 <script>
@@ -139,11 +183,16 @@ input:focus{border-color:var(--gold)}
     {row:4,n:3,time:"2026-12-06 20:03",name:"يوسف عمر حسن القرني",grade:"الثالث الثانوي",studentPhone:"0537778899",parentPhone:"0541239876",paid:false}
   ];
 
+  const DEMO_SET = { groupLink:"", shownPaid:13 };
+  let SET = { groupLink:"", shownPaid:13 };
+
   async function api(body){
     if (DEMO) {
       if (body.key !== "1234") return { ok:false, error:"auth" };
-      if (body.action === "list") return { ok:true, max:20, rows:DEMO_ROWS };
+      if (body.action === "list") return { ok:true, max:100, rows:DEMO_ROWS, settings:DEMO_SET };
       if (body.action === "paid") { const r = DEMO_ROWS.find(x => x.row === body.row); if (r) r.paid = body.paid; return { ok:true }; }
+      if (body.action === "delete") { const k = DEMO_ROWS.findIndex(x => x.row === body.row); if (k > -1) { DEMO_ROWS.splice(k, 1); DEMO_ROWS.forEach((x, i) => { x.row = i + 2; x.n = i + 1; }); } return { ok:true }; }
+      if (body.action === "saveSettings") { DEMO_SET.groupLink = body.groupLink; DEMO_SET.shownPaid = body.shownPaid; return { ok:true }; }
     }
     const r = await fetch(API_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body:JSON.stringify(body) });
     return r.json();
@@ -155,6 +204,7 @@ input:focus{border-color:var(--gold)}
       const j = await api({ action:"list", key });
       if (!j.ok) { logout(j.error === "auth"); return false; }
       rows = j.rows || []; max = j.max || 20;
+      if (j.settings) { SET = Object.assign(SET, j.settings); fillSettings(); }
       if (j.sheetUrl && /^https:\/\//.test(j.sheetUrl)) { $("sheet").href = j.sheetUrl; $("sheet").style.display = "inline-block"; }
       render();
       return true;
@@ -204,11 +254,26 @@ input:focus{border-color:var(--gold)}
         '<button class="pay" data-row="' + r.row + '">' + (r.paid ? "✓ سدّد" : "لم يسدّد") + '</button>' +
         '<div class="meta">' + esc(r.grade) + ' · ' + esc(r.time) + '</div>' +
         '<div class="phones">' + phone("الطالب", r.studentPhone) + phone("ولي الأمر", r.parentPhone) + '</div>' +
+        '<div class="acts"><button class="msg" data-row="' + r.row + '">' + (r.paid ? "📩 رسالة شكر + رابط القروب" : "📩 رسالة إكمال التسجيل") + '</button>' +
+        '<button class="del" data-row="' + r.row + '">حذف</button></div>' +
       '</div>'
     ).join("");
   }
 
   $("list").addEventListener("click", async e => {
+    const m = e.target.closest(".msg");
+    if (m) { const r = rows.find(x => x.row === +m.dataset.row); if (r) openMsg(r); return; }
+    const dl = e.target.closest(".del");
+    if (dl) {
+      const r = rows.find(x => x.row === +dl.dataset.row); if (!r) return;
+      if (!window.confirm("حذف «" + r.name + "» من قائمة المسجلين نهائيًا؟")) return;
+      dl.disabled = true; dl.textContent = "…";
+      try {
+        const j = await api({ action:"delete", key, row:r.row, studentPhone:r.studentPhone });
+        if (j.ok) await load(); else if (j.error === "auth") return logout(true); else { alert("ما تم الحذف، حدّث الصفحة وحاول مرة ثانية"); load(); }
+      } catch(err) { alert("تعذّر الاتصال"); render(); }
+      return;
+    }
     const b = e.target.closest(".pay"); if (!b) return;
     const r = rows.find(x => x.row === +b.dataset.row); if (!r) return;
     const next = !r.paid;
@@ -239,6 +304,80 @@ input:focus{border-color:var(--gold)}
     document.querySelectorAll(".chip").forEach(x => x.classList.remove("on"));
     c.classList.add("on"); filter = c.dataset.f; render();
   });
+
+
+  /* ---------- إعدادات الرسائل ---------- */
+  const TOTAL_SHOWN = 20;
+  function fillSettings(){
+    $("sLink").value = SET.groupLink || "";
+    $("sPaidShown").value = SET.shownPaid;
+    updLeft();
+  }
+  function updLeft(){
+    const n = Math.max(0, Math.min(TOTAL_SHOWN, parseInt($("sPaidShown").value, 10) || 0));
+    $("sLeft").textContent = "المتبقي: " + ar(TOTAL_SHOWN - n) + " من " + ar(TOTAL_SHOWN);
+  }
+  $("sPaidShown").oninput = updLeft;
+  $("sSave").onclick = async () => {
+    const link = $("sLink").value.trim();
+    if (link && !/^https:\/\//.test(link)) { alert("الرابط لازم يبدأ بـ https://"); return; }
+    const n = Math.max(0, Math.min(TOTAL_SHOWN, parseInt($("sPaidShown").value, 10) || 0));
+    $("sSave").textContent = "…";
+    try {
+      const j = await api({ action:"saveSettings", key, groupLink:link, shownPaid:n });
+      if (j.ok) { SET.groupLink = link; SET.shownPaid = n; $("sSave").textContent = "تم الحفظ ✓"; setTimeout(() => $("sSave").textContent = "حفظ الإعدادات", 1500); return; }
+      if (j.error === "auth") return logout(true);
+    } catch(e) {}
+    $("sSave").textContent = "حفظ الإعدادات"; alert("ما تم الحفظ، حاول مرة ثانية");
+  };
+
+  /* ---------- الرسائل ---------- */
+  let mRow = null, mTo = "parent";
+  const firstName = n => String(n).trim().split(/\s+/)[0];
+  function buildMsg(r, to){
+    const greet = to === "parent" ? "ولي أمر الطالب/ " + r.name + " المحترم" : "عزيزي الطالب/ " + firstName(r.name);
+    if (r.paid) {
+      return "السلام عليكم ورحمة الله وبركاته\n" + greet + "\n\n" +
+        "شكرًا لكم على سداد رسوم رحلة «على خطى الحبيب ٤» إلى المدينة النبوية 🌿\n" +
+        "تم تأكيد تسجيل " + (to === "parent" ? "ابنكم" : "ك") + " بشكل نهائي ✅\n\n" +
+        "📲 رابط قروب الطلاب الخاص بالرحلة:\n" + (SET.groupLink || "[رابط القروب]") + "\n\n" +
+        "نسأل الله أن تكون رحلة مباركة نافعة.\n" +
+        "رائد النشاط/ أ. أسامة الهتاري\nمدارس الأندلس الأهلية";
+    }
+    const paid = Math.max(0, Math.min(TOTAL_SHOWN, +SET.shownPaid || 0));
+    return "السلام عليكم ورحمة الله وبركاته\n" + greet + "\n\n" +
+      (to === "parent" ? "نشكر لكم تسجيل ابنكم" : "شكرًا لتسجيلك") + " في رحلة «على خطى الحبيب ٤» إلى المدينة النبوية 🕌\n" +
+      "التسجيل الحالي مبدئي، ولإتمامه نأمل سداد رسوم الاشتراك:\n\n" +
+      "💰 الرسوم: ٦٠٠ ريال (شاملة جميع التكاليف)\n" +
+      "💵 السداد: نقدًا (كاش) لدى رائد النشاط أ. أسامة الهتاري\n\n" +
+      "⚠️ علمًا أن الأسبقية للمسدّد أولًا\n" +
+      "✅ عدد المسدّدين حتى الآن: " + ar(paid) + " طالبًا\n" +
+      "⏳ المقاعد المتبقية: " + ar(TOTAL_SHOWN - paid) + " مقاعد فقط\n\n" +
+      "مدارس الأندلس الأهلية";
+  }
+  function refreshMsg(){
+    const r = mRow; if (!r) return;
+    document.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", b.dataset.to === mTo));
+    $("mText").value = buildMsg(r, mTo);
+    $("mWho").textContent = r.name + " · " + (mTo === "parent" ? "جوال ولي الأمر " + r.parentPhone : "جوال الطالب " + r.studentPhone);
+    $("mWarn").style.display = (r.paid && !SET.groupLink) ? "block" : "none";
+    setGo();
+  }
+  function setGo(){
+    const r = mRow; if (!r) return;
+    const p = mTo === "parent" ? r.parentPhone : r.studentPhone;
+    $("mGo").href = "https://wa.me/" + intl(p) + "?text=" + encodeURIComponent($("mText").value);
+  }
+  function openMsg(r){
+    mRow = r; mTo = "parent";
+    $("mTitle").textContent = r.paid ? "رسالة شكر على السداد" : "رسالة إكمال التسجيل";
+    refreshMsg();
+    $("modal").classList.add("on");
+  }
+  document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { mTo = b.dataset.to; refreshMsg(); });
+  $("mText").oninput = setGo;
+  $("mClose").onclick = () => $("modal").classList.remove("on");
+  $("modal").addEventListener("click", e => { if (e.target.id === "modal") $("modal").classList.remove("on"); });
 
   $("csv").onclick = () => {
     const head = ["#","وقت التسجيل","الاسم الرباعي","الصف","جوال الطالب","جوال ولي الأمر","سدّد الرسوم"];

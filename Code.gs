@@ -75,6 +75,8 @@ function doPost(e) {
   try { d = JSON.parse(e.postData.contents || '{}'); } catch (err) {}
   if (d.action === 'list') return adminList_(d);
   if (d.action === 'paid') return adminPaid_(d);
+  if (d.action === 'delete') return adminDelete_(d);
+  if (d.action === 'saveSettings') return adminSettings_(d);
   return register_(d);
 }
 
@@ -124,6 +126,7 @@ function adminList_(d) {
   const tz = Session.getScriptTimeZone();
   return json_({
     ok: true, max: MAX_SEATS, sheetUrl: sh.getParent().getUrl(),
+    settings: { groupLink: PROPS.getProperty('GROUP_LINK') || '', shownPaid: Number(PROPS.getProperty('SHOWN_PAID') || 13) },
     rows: rows.map((r, i) => ({
       row: i + 2,
       n: r[0],
@@ -142,5 +145,40 @@ function adminPaid_(d) {
   const row = Number(d.row);
   if (!(row >= 2 && row <= realCount_() + 1)) return json_({ ok: false, error: 'row' });
   getSheet_().getRange(row, 7).setValue(d.paid ? 'نعم' : 'لا');
+  return json_({ ok: true });
+}
+
+function isAdmin_(d) {
+  const saved = PROPS.getProperty('ADMIN_PASSWORD');
+  return !!saved && String(d.key || '') === saved;
+}
+
+// صفحة الإدارة: حذف مشارك (يتأكد من رقم الجوال عشان ما ينحذف شخص ثاني بالغلط)
+function adminDelete_(d) {
+  if (!isAdmin_(d)) return json_({ ok: false, error: 'auth' });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const sh = getSheet_();
+    const row = Number(d.row);
+    const n = realCount_();
+    if (!(row >= 2 && row <= n + 1)) return json_({ ok: false, error: 'row' });
+    if (clean_(sh.getRange(row, 5).getValue()) !== clean_(d.studentPhone)) return json_({ ok: false, error: 'changed' });
+    sh.deleteRow(row);
+    const m = realCount_();
+    if (m > 0) sh.getRange(2, 1, m, 1).setValues(Array.from({ length: m }, (_, i) => [i + 1]));
+    return json_({ ok: true });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// صفحة الإدارة: إعدادات الرسائل (رابط القروب + عدد المسددين المعروض)
+function adminSettings_(d) {
+  if (!isAdmin_(d)) return json_({ ok: false, error: 'auth' });
+  const link = String(d.groupLink || '').trim();
+  if (link && !/^https:\/\//.test(link)) return json_({ ok: false, error: 'link' });
+  PROPS.setProperty('GROUP_LINK', link);
+  PROPS.setProperty('SHOWN_PAID', String(Math.max(0, Math.min(20, Number(d.shownPaid) || 0))));
   return json_({ ok: true });
 }
