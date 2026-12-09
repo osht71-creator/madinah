@@ -209,6 +209,7 @@ input:focus{border-color:var(--gold)}
       const j = await api({ action:"list", key });
       if (!j.ok) { logout(j.error === "auth"); return false; }
       rows = j.rows || []; max = j.max || 20;
+      rows.forEach(r => { if (typeof r.amount !== "number") r.amount = r.paid ? FEE : 0; });
       if (j.settings) { SET = Object.assign(SET, j.settings); fillSettings(); }
       if (j.sheetUrl && /^https:\/\//.test(j.sheetUrl)) { $("sheet").href = j.sheetUrl; $("sheet").style.display = "inline-block"; }
       render();
