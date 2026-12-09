@@ -65,6 +65,10 @@ input:focus{border-color:var(--gold)}
 .ph a{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;text-decoration:none;font-size:14px}
 .ph a.c{background:rgba(201,165,74,.18);color:var(--gold2)}
 .ph a.w{background:rgba(37,211,102,.18);color:#5ee58f}
+.amt{grid-column:1/-1;display:flex;align-items:center;gap:6px;width:100%;margin-top:8px;font:inherit;font-size:14px;color:var(--muted);background:#0a261d;border:1px dashed rgba(201,165,74,.35);border-radius:10px;padding:7px 10px;cursor:pointer;text-align:right}
+.amt b{color:var(--cream);font-size:15px}
+.amt.has b{color:#7af0ae}
+.amt span{margin-right:auto;color:var(--gold2);font-weight:700;font-size:13px}
 .acts{grid-column:1/-1;display:flex;gap:8px;margin-top:8px}
 .msg{flex:1;font:inherit;font-weight:700;font-size:15px;border:0;border-radius:12px;padding:8px;cursor:pointer;background:#25d366;color:#0b2a1a}
 .del{font:inherit;font-weight:600;font-size:14px;border:1px solid rgba(255,155,138,.4);background:transparent;color:#ffb4a6;border-radius:12px;padding:8px 14px;cursor:pointer}
@@ -178,9 +182,9 @@ input:focus{border-color:var(--gold)}
   let rows = [], max = 20, filter = "all";
 
   const DEMO_ROWS = [
-    {row:2,n:1,time:"2026-12-06 19:40",name:"محمد أحمد علي الزهراني",grade:"الأول الثانوي",studentPhone:"0551234567",parentPhone:"0559876543",paid:true},
-    {row:3,n:2,time:"2026-12-06 19:52",name:"عبدالله خالد سعد الغامدي",grade:"الثاني المتوسط",studentPhone:"0561112233",parentPhone:"0504445566",paid:false},
-    {row:4,n:3,time:"2026-12-06 20:03",name:"يوسف عمر حسن القرني",grade:"الثالث الثانوي",studentPhone:"0537778899",parentPhone:"0541239876",paid:false}
+    {row:2,n:1,time:"2026-12-06 19:40",name:"محمد أحمد علي الزهراني",grade:"الأول الثانوي",studentPhone:"0551234567",parentPhone:"0559876543",paid:true,amount:600},
+    {row:3,n:2,time:"2026-12-06 19:52",name:"عبدالله خالد سعد الغامدي",grade:"الثاني المتوسط",studentPhone:"0561112233",parentPhone:"0504445566",paid:false,amount:0},
+    {row:4,n:3,time:"2026-12-06 20:03",name:"يوسف عمر حسن القرني",grade:"الثالث الثانوي",studentPhone:"0537778899",parentPhone:"0541239876",paid:false,amount:0}
   ];
 
   const DEMO_SET = { groupLink:"", shownPaid:13 };
@@ -190,7 +194,8 @@ input:focus{border-color:var(--gold)}
     if (DEMO) {
       if (body.key !== "1234") return { ok:false, error:"auth" };
       if (body.action === "list") return { ok:true, max:100, rows:DEMO_ROWS, settings:DEMO_SET };
-      if (body.action === "paid") { const r = DEMO_ROWS.find(x => x.row === body.row); if (r) r.paid = body.paid; return { ok:true }; }
+      if (body.action === "paid") { const r = DEMO_ROWS.find(x => x.row === body.row); if (r) { r.paid = body.paid; r.amount = body.paid ? (r.amount || FEE) : 0; } return { ok:true, amount:r ? r.amount : 0 }; }
+      if (body.action === "amount") { const r = DEMO_ROWS.find(x => x.row === body.row); if (r) r.amount = body.amount; return { ok:true }; }
       if (body.action === "delete") { const k = DEMO_ROWS.findIndex(x => x.row === body.row); if (k > -1) { DEMO_ROWS.splice(k, 1); DEMO_ROWS.forEach((x, i) => { x.row = i + 2; x.n = i + 1; }); } return { ok:true }; }
       if (body.action === "saveSettings") { DEMO_SET.groupLink = body.groupLink; DEMO_SET.shownPaid = body.shownPaid; return { ok:true }; }
     }
@@ -236,7 +241,7 @@ input:focus{border-color:var(--gold)}
     $("sMax").textContent = ar(max);
     $("sPaid").textContent = ar(paid);
     $("sUnpaid").textContent = ar(rows.length - paid);
-    $("sMoney").textContent = ar((paid * FEE).toLocaleString("en-US"));
+    $("sMoney").textContent = ar(rows.reduce((s, r) => s + (+r.amount || 0), 0).toLocaleString("en-US"));
 
     const q = $("q").value.trim();
     const list = rows.filter(r =>
@@ -254,6 +259,7 @@ input:focus{border-color:var(--gold)}
         '<button class="pay" data-row="' + r.row + '">' + (r.paid ? "✓ سدّد" : "لم يسدّد") + '</button>' +
         '<div class="meta">' + esc(r.grade) + ' · ' + esc(r.time) + '</div>' +
         '<div class="phones">' + phone("الطالب", r.studentPhone) + phone("ولي الأمر", r.parentPhone) + '</div>' +
+        '<button class="amt' + (r.amount ? ' has' : '') + '" data-row="' + r.row + '">💵 المبلغ المستلم: <b>' + ar((+r.amount || 0).toLocaleString("en-US")) + ' ريال</b><span>تعديل ✎</span></button>' +
         '<div class="acts"><button class="msg" data-row="' + r.row + '">' + (r.paid ? "📩 رسالة شكر + رابط القروب" : "📩 رسالة إكمال التسجيل") + '</button>' +
         '<button class="del" data-row="' + r.row + '">حذف</button></div>' +
       '</div>'
@@ -274,6 +280,21 @@ input:focus{border-color:var(--gold)}
       } catch(err) { alert("تعذّر الاتصال"); render(); }
       return;
     }
+    const am = e.target.closest(".amt");
+    if (am) {
+      const r = rows.find(x => x.row === +am.dataset.row); if (!r) return;
+      const inp = window.prompt("المبلغ المستلم من: " + r.name + "\n(اكتب المبلغ بالريال — تقدر تزيد أو تنقص)", String(+r.amount || 0));
+      if (inp === null) return;
+      const v = Number(String(inp).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^\d.]/g, ""));
+      if (!isFinite(v) || v < 0 || v > 100000 || String(inp).trim() === "") { alert("اكتب مبلغ صحيح (أرقام فقط)"); return; }
+      am.disabled = true;
+      try {
+        const j = await api({ action:"amount", key, row:r.row, studentPhone:r.studentPhone, amount:v });
+        if (j.ok) r.amount = v; else if (j.error === "auth") return logout(true); else { alert("ما انحفظ المبلغ، حدّث الصفحة وحاول مرة ثانية"); }
+      } catch(err) { alert("تعذّر الاتصال"); }
+      render();
+      return;
+    }
     const b = e.target.closest(".pay"); if (!b) return;
     const r = rows.find(x => x.row === +b.dataset.row); if (!r) return;
     const next = !r.paid;
@@ -281,12 +302,15 @@ input:focus{border-color:var(--gold)}
     b.disabled = true; b.textContent = "…";
     try {
       const j = await api({ action:"paid", key, row:r.row, paid:next });
-      if (j.ok) r.paid = next; else if (j.error === "auth") return logout(true);
+      if (j.ok) { r.paid = next; r.amount = typeof j.amount === "number" ? j.amount : (next ? (r.amount || FEE) : 0); }
+      else if (j.error === "auth") return logout(true);
     } catch(err) {}
     render();
   });
   function confirmPaid(r, next){
-    return window.confirm(next ? "تأكيد استلام ٦٠٠ ريال من: " + r.name + "؟" : "إلغاء تسجيل السداد لـ: " + r.name + "؟");
+    return window.confirm(next
+      ? "تأكيد السداد لـ: " + r.name + "؟" + (r.amount ? "" : "\n(يتسجّل المبلغ ٦٠٠ ريال، وتقدر تعدّله بعدين)")
+      : "إلغاء السداد لـ: " + r.name + "؟\n(المبلغ المستلم يرجع صفر)");
   }
 
   $("lform").addEventListener("submit", async e => {
@@ -380,10 +404,10 @@ input:focus{border-color:var(--gold)}
   $("modal").addEventListener("click", e => { if (e.target.id === "modal") $("modal").classList.remove("on"); });
 
   $("csv").onclick = () => {
-    const head = ["#","وقت التسجيل","الاسم الرباعي","الصف","جوال الطالب","جوال ولي الأمر","سدّد الرسوم"];
+    const head = ["#","وقت التسجيل","الاسم الرباعي","الصف","جوال الطالب","جوال ولي الأمر","سدّد الرسوم","المبلغ المستلم"];
     const q = v => '"' + String(v).replace(/"/g, '""') + '"';
     const lines = [head.map(q).join(",")].concat(rows.map(r =>
-      [r.n, r.time, r.name, r.grade, "\t" + r.studentPhone, "\t" + r.parentPhone, r.paid ? "نعم" : "لا"].map(q).join(",")));
+      [r.n, r.time, r.name, r.grade, "\t" + r.studentPhone, "\t" + r.parentPhone, r.paid ? "نعم" : "لا", +r.amount || 0].map(q).join(",")));
     const blob = new Blob(["﻿" + lines.join("\r\n")], { type:"text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = "مسجلين-على-خطى-الحبيب-4.csv";

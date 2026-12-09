@@ -16,8 +16,9 @@
 
 const SHEET_NAME = 'المسجلين';
 const MAX_SEATS = 100;             // الحد الفعلي — بعدها يقفل التسجيل (الصفحة تعرض "من ٢٠" للتشويق فقط)
-const HEADERS = ['#', 'وقت التسجيل', 'الاسم الرباعي', 'الصف', 'جوال الطالب', 'جوال ولي الأمر', 'سدّد الرسوم'];
+const HEADERS = ['#', 'وقت التسجيل', 'الاسم الرباعي', 'الصف', 'جوال الطالب', 'جوال ولي الأمر', 'سدّد الرسوم', 'المبلغ المستلم'];
 
+const FEE = 600;                   // رسوم الطالب الافتراضية
 const PROPS = PropertiesService.getScriptProperties();
 
 function getSpreadsheet_() {
@@ -51,6 +52,9 @@ function getSheet_() {
     sh.setFrozenRows(1);
     ss.getSheets().forEach(s => { if (s.getName() !== SHEET_NAME && s.getLastRow() === 0) ss.deleteSheet(s); });
   }
+  if (sh.getRange(1, HEADERS.length).getValue() === '') {   // إضافة عمود المبلغ للشيت القديم
+    sh.getRange(1, HEADERS.length).setValue(HEADERS[HEADERS.length - 1]).setFontWeight('bold').setBackground('#c9a54a');
+  }
   return sh;
 }
 
@@ -77,6 +81,7 @@ function doPost(e) {
   if (d.action === 'paid') return adminPaid_(d);
   if (d.action === 'delete') return adminDelete_(d);
   if (d.action === 'saveSettings') return adminSettings_(d);
+  if (d.action === 'amount') return adminAmount_(d);
   return register_(d);
 }
 
@@ -104,7 +109,7 @@ function register_(d) {
       if (phones.indexOf(sPhone) !== -1) return json_({ ok: false, error: 'duplicate', count: count });
     }
 
-    sh.appendRow([count + 1, new Date(), name, grade, "'" + sPhone, "'" + pPhone, 'لا']);
+    sh.appendRow([count + 1, new Date(), name, grade, "'" + sPhone, "'" + pPhone, 'لا', 0]);
     return json_({ ok: true, count: count + 1 });
   } catch (err) {
     return json_({ ok: false, error: 'server' });
@@ -133,7 +138,8 @@ function adminList_(d) {
       time: r[1] instanceof Date ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd HH:mm') : String(r[1]),
       name: r[2], grade: r[3],
       studentPhone: clean_(r[4]), parentPhone: clean_(r[5]),
-      paid: String(r[6]) === 'نعم'
+      paid: String(r[6]) === 'نعم',
+      amount: r[7] === '' ? (String(r[6]) === 'نعم' ? FEE : 0) : Number(r[7]) || 0
     }))
   });
 }
@@ -144,8 +150,11 @@ function adminPaid_(d) {
   if (!saved || String(d.key || '') !== saved) return json_({ ok: false, error: 'auth' });
   const row = Number(d.row);
   if (!(row >= 2 && row <= realCount_() + 1)) return json_({ ok: false, error: 'row' });
-  getSheet_().getRange(row, 7).setValue(d.paid ? 'نعم' : 'لا');
-  return json_({ ok: true });
+  const sh = getSheet_();
+  const cur = sh.getRange(row, 8).getValue();
+  const amount = d.paid ? (Number(cur) > 0 ? Number(cur) : FEE) : 0;
+  sh.getRange(row, 7, 1, 2).setValues([[d.paid ? 'نعم' : 'لا', amount]]);
+  return json_({ ok: true, amount: amount });
 }
 
 function isAdmin_(d) {
@@ -180,5 +189,18 @@ function adminSettings_(d) {
   if (link && !/^https:\/\//.test(link)) return json_({ ok: false, error: 'link' });
   PROPS.setProperty('GROUP_LINK', link);
   PROPS.setProperty('SHOWN_PAID', String(Math.max(0, Math.min(20, Number(d.shownPaid) || 0))));
+  return json_({ ok: true });
+}
+
+// صفحة الإدارة: تعديل المبلغ المستلم من طالب (زيادة أو نقص)
+function adminAmount_(d) {
+  if (!isAdmin_(d)) return json_({ ok: false, error: 'auth' });
+  const v = Number(d.amount);
+  if (!isFinite(v) || v < 0 || v > 100000) return json_({ ok: false, error: 'amount' });
+  const sh = getSheet_();
+  const row = Number(d.row);
+  if (!(row >= 2 && row <= realCount_() + 1)) return json_({ ok: false, error: 'row' });
+  if (clean_(sh.getRange(row, 5).getValue()) !== clean_(d.studentPhone)) return json_({ ok: false, error: 'changed' });
+  sh.getRange(row, 8).setValue(v);
   return json_({ ok: true });
 }
