@@ -45,9 +45,16 @@ input:focus{border-color:var(--gold)}
 .st.g{background:var(--gold);border-color:var(--gold);color:#163327}.st.g span{color:#4a3d15}
 .tools{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .tools input{flex:1;min-width:180px;font-size:15px;padding:8px 12px}
-.filters{display:flex;gap:6px;margin-bottom:12px}
-.chip{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);background:transparent;color:var(--muted);padding:4px 14px;border-radius:30px;cursor:pointer}
-.chip.on{background:var(--gold);color:#163327;border-color:var(--gold)}
+.filters{display:flex;gap:4px;margin:0 -2px 12px;padding:4px;background:#0a261d;border:1px solid var(--line);border-radius:14px;position:sticky;top:6px;z-index:30;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.chip{flex:1;font:inherit;font-size:15px;font-weight:700;border:0;background:transparent;color:var(--muted);padding:8px 4px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.chip i{font-style:normal;font-weight:600;opacity:.85}
+.chip.on{background:var(--gold);color:#163327}
+.chip[data-f="paid"].on{background:#3ddc84;color:#0b2a1a}
+.chip[data-f="unpaid"].on{background:#ff9b8a;color:#3a120b}
+.ph .cp{font:inherit;font-size:12px;font-weight:700;height:28px;padding:0 9px;border-radius:8px;border:0;background:rgba(244,237,219,.12);color:var(--cream);cursor:pointer}
+.ph .cp.ok{background:#3ddc84;color:#0b2a1a}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#3ddc84;color:#0b2a1a;font-weight:800;padding:8px 18px;border-radius:30px;opacity:0;transition:.25s;z-index:200;pointer-events:none}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 
 /* قائمة المسجلين */
 .list{display:grid;gap:10px}
@@ -61,7 +68,7 @@ input:focus{border-color:var(--gold)}
 .phones{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .ph{display:flex;align-items:center;gap:6px;background:#0a261d;border:1px solid rgba(201,165,74,.18);border-radius:10px;padding:4px 6px 4px 10px;font-size:14px}
 .ph em{font-style:normal;color:var(--muted)}
-.ph .n{direction:ltr;font-weight:600}
+.ph .n{direction:ltr;font-weight:600;user-select:all;-webkit-user-select:all}
 .ph a{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;text-decoration:none;font-size:14px}
 .ph a.c{background:rgba(201,165,74,.18);color:var(--gold2)}
 .ph a.w{background:rgba(37,211,102,.18);color:#5ee58f}
@@ -137,9 +144,9 @@ input:focus{border-color:var(--gold)}
       <a class="btn" id="sheet" target="_blank" rel="noopener" style="display:none;text-decoration:none">فتح الشيت</a>
     </div>
     <div class="filters">
-      <button class="chip on" data-f="all">الكل</button>
-      <button class="chip" data-f="unpaid">لم يسدّد</button>
-      <button class="chip" data-f="paid">سدّد</button>
+      <button class="chip on" data-f="all">الكل <i id="cAll"></i></button>
+      <button class="chip" data-f="paid">مسدّد <i id="cPaid"></i></button>
+      <button class="chip" data-f="unpaid">غير مسدّد <i id="cUnpaid"></i></button>
     </div>
 
     <details class="sets" id="sets">
@@ -154,6 +161,7 @@ input:focus{border-color:var(--gold)}
   </section>
 </div>
 
+<div id="toast">تم نسخ الرقم ✓</div>
 <div id="modal">
   <div class="sheet">
     <h3 id="mTitle">رسالة</h3>
@@ -232,6 +240,7 @@ input:focus{border-color:var(--gold)}
 
   function phone(label, p){
     return '<div class="ph"><em>' + label + '</em><span class="n">' + esc(p) + '</span>' +
+      '<button class="cp" data-p="' + esc(p) + '" title="نسخ الرقم">نسخ</button>' +
       '<a class="c" href="tel:' + esc(p) + '" title="اتصال">☎</a>' +
       '<a class="w" href="https://wa.me/' + esc(intl(p)) + '" target="_blank" rel="noopener" title="واتساب">✆</a></div>';
   }
@@ -239,6 +248,9 @@ input:focus{border-color:var(--gold)}
   function render(){
     const paid = rows.filter(r => r.paid).length;
     $("sTotal").textContent = ar(rows.length);
+    $("cAll").textContent = "(" + ar(rows.length) + ")";
+    $("cPaid").textContent = "(" + ar(paid) + ")";
+    $("cUnpaid").textContent = "(" + ar(rows.length - paid) + ")";
     $("sMax").textContent = ar(max);
     $("sPaid").textContent = ar(paid);
     $("sUnpaid").textContent = ar(rows.length - paid);
@@ -267,7 +279,24 @@ input:focus{border-color:var(--gold)}
     ).join("");
   }
 
+  let toastT;
+  async function copyText(s){
+    try { await navigator.clipboard.writeText(s); return true; } catch(e) {}
+    try {
+      const ta = document.createElement("textarea"); ta.value = s; ta.setAttribute("readonly", "");
+      ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta);
+      ta.select(); ta.setSelectionRange(0, s.length); const ok = document.execCommand("copy"); ta.remove(); return ok;
+    } catch(e) { return false; }
+  }
   $("list").addEventListener("click", async e => {
+    const cp = e.target.closest(".cp");
+    if (cp) {
+      const ok = await copyText(cp.dataset.p);
+      $("toast").textContent = ok ? "تم نسخ الرقم ✓" : "ما قدرت أنسخ — اضغط مطوّلًا على الرقم";
+      $("toast").classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => $("toast").classList.remove("on"), 1600);
+      if (ok) { cp.classList.add("ok"); cp.textContent = "✓"; setTimeout(() => { cp.classList.remove("ok"); cp.textContent = "نسخ"; }, 1400); }
+      return;
+    }
     const m = e.target.closest(".msg");
     if (m) { const r = rows.find(x => x.row === +m.dataset.row); if (r) openMsg(r); return; }
     const dl = e.target.closest(".del");
