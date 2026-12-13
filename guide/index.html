@@ -22,9 +22,27 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 </style>
 </head>
 <body class="pat">
+<style>
+.live{position:fixed;top:0;inset-inline:0;z-index:15;padding:8px 10px 0;pointer-events:none}
+.live>button{pointer-events:auto;display:block;width:min(760px,100%);margin:0 auto;text-align:start;background:rgba(9,34,26,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(207,167,82,.55);border-radius:18px;padding:9px 14px 10px;position:relative;overflow:hidden;box-shadow:0 14px 30px -16px rgba(0,0,0,.8);animation:drop .9s .2s cubic-bezier(.2,.8,.2,1) both}
+@keyframes drop{from{opacity:0;transform:translateY(-120%)}}
+.live .lb{font-size:12.5px;color:var(--gold);display:flex;align-items:center;gap:6px}
+.live .dot{width:8px;height:8px;border-radius:50%;background:#5fd18b;box-shadow:0 0 0 0 rgba(95,209,139,.6);animation:ping 1.6s infinite}
+@keyframes ping{70%{box-shadow:0 0 0 8px rgba(95,209,139,0)}}
+.units{display:flex;gap:6px;margin-top:4px;align-items:flex-end}
+.units span{flex:1;text-align:center;background:rgba(207,167,82,.12);border-radius:10px;padding:2px 0 3px;line-height:1.1}
+.units b{display:block;font-size:clamp(20px,5.6vw,26px);font-weight:800;color:var(--cream)}
+.units small{font-size:11.5px;color:rgba(245,239,228,.7)}
+.now{font-size:clamp(17px,4.4vw,20px);font-weight:800;line-height:1.25;color:var(--cream);margin-top:1px}
+.nx{font-size:13.5px;color:rgba(245,239,228,.78);margin-top:2px;display:flex;flex-wrap:wrap;gap:2px 10px}
+.nx b{color:var(--gold2)}
+.pbar{position:absolute;inset:auto 0 0;height:3px;background:rgba(255,255,255,.08)}
+.pbar i{display:block;height:100%;width:0;background:var(--gold);transition:width 1s linear}
+</style>
+<div class="live"><button id="live" aria-label="الجدول اليومي"></button></div>
 
 <style>
-.hero{min-height:100svh;display:grid;place-items:center;position:relative;overflow:hidden;padding:28px 16px 90px;perspective:1100px}
+.hero{min-height:100svh;display:grid;place-items:center;position:relative;overflow:hidden;padding:96px 16px 90px;perspective:1100px}
 .frame{position:absolute;inset:14px;border:1px solid rgba(207,167,82,.45);border-radius:6px;pointer-events:none}
 .frame::before{content:"";position:absolute;inset:7px;border:1px solid rgba(207,167,82,.18);border-radius:4px}
 .stage{width:min(720px,92%);text-align:center;transform-style:preserve-3d;transition:transform .25s ease-out}
@@ -74,7 +92,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       <div><small>موعد الرحلة</small><strong>الثلاثاء ١٥ – الجمعة ١٨ ديسمبر ٢٠٢٦</strong></div>
       <div><small>التجمع</small><strong>المدرسة · ٧:٠٠ ص</strong></div>
     </div>
-    <div class="cd" id="cd"></div>
   </div>
   <a class="cue" href="#hub" aria-label="انزل للأقسام"></a>
   <div class="motto">نعرف السيَر ونقتفي الأثر</div>
@@ -453,12 +470,22 @@ document.getElementById('sPray').textContent=AR(pr);
 document.getElementById('trail').innerHTML=stops.map(([di,it])=>'<div class="stop rv"><button data-day="'+di+'">'+scene(kindOf(it[2]),tOf(it[4]))+'<span class="txt"><small>'+DAYS[di].n+' · '+it[0]+'</small><strong>'+it[2].replace('زيارة ','')+'</strong>'+(it[3]?'<em>'+it[3]+'</em>':'')+'</span></button></div>').join('');
 const ng=()=>{const c=count();document.getElementById('needsGo').textContent=c?'جهّزت '+AR(c)+' من '+AR(TOTAL):'افتح القائمة'};ng();
 
-/* countdown */
-const cd=document.getElementById('cd'),start=new Date('2026-12-15T07:00:00+03:00'),end=new Date('2026-12-18T20:00:00+03:00');
-const tick=()=>{const n=new Date(),ms=start-n;
- if(ms>0){const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);cd.innerHTML='باقي على الانطلاق: <b>'+(d?AR(d)+' يوم و ':'')+AR(h)+' ساعة و '+AR(m)+' دقيقة</b>'}
- else if(n<end)cd.innerHTML='<b>الرحلة جارية الآن</b> · تابع جدول اليوم';else cd.innerHTML='حمداً لله على السلامة'};
-tick();setInterval(tick,30000);
+/* live status */
+const FLAT=[];
+DAYS.forEach((d,di)=>d.items.forEach(it=>{let [H,M]=it[4].split(':').map(Number),dt=new Date(d.date+'T00:00:00+03:00');dt=new Date(+dt+(H*60+M)*6e4);FLAT.push({t:dt,di,it})}));
+FLAT.sort((a,b)=>a.t-b.t);
+const START=FLAT[0].t,END=FLAT[FLAT.length-1].t,liveEl=document.getElementById('live');
+const two=n=>AR(String(n).padStart(2,'0'));
+const left=ms=>{const m=Math.ceil(ms/6e4);if(m<1)return 'أقل من دقيقة';const h=Math.floor(m/60),r=m%60;return (h?AR(h)+' ساعة'+(r?' و ':''):'')+(r?AR(r)+' دقيقة':'')};
+let liveDay=0;
+const tick=()=>{const n=new Date();
+ if(n<START){const ms=START-n,d=Math.floor(ms/864e5),hh=Math.floor(ms%864e5/36e5),mm=Math.floor(ms%36e5/6e4),ss=Math.floor(ms%6e4/1e3);liveDay=0;
+  liveEl.innerHTML='<div class="lb">متبقي على انطلاق الرحلة · التجمع في المدرسة ٧:٠٠ ص</div><div class="units"><span><b>'+two(d)+'</b><small>يوم</small></span><span><b>'+two(hh)+'</b><small>ساعة</small></span><span><b>'+two(mm)+'</b><small>دقيقة</small></span><span><b>'+two(ss)+'</b><small>ثانية</small></span></div>';return}
+ if(n>=END){liveEl.innerHTML='<div class="lb">انتهت الرحلة</div><div class="now">حمداً لله على السلامة، وتقبّل الله منا ومنكم</div>';liveDay=3;return}
+ let k=0;while(k+1<FLAT.length&&FLAT[k+1].t<=n)k++;
+ const c=FLAT[k],x=FLAT[k+1],span=x.t-c.t,pct=Math.min(100,(n-c.t)/span*100);liveDay=c.di;
+ liveEl.innerHTML='<div class="lb"><span class="dot"></span>الرحلة جارية · '+DAYS[c.di].n+' · الفقرة الحالية</div><div class="now">'+c.it[2]+(c.it[3]?' <small style="font-weight:500;font-size:14px;color:rgba(245,239,228,.7)">· '+c.it[3]+'</small>':'')+'</div><div class="nx"><span>القادمة: <b>'+x.it[2]+'</b></span><span>بعد '+left(x.t-n)+' ('+x.it[0]+')</span></div><div class="pbar"><i style="width:'+pct.toFixed(1)+'%"></i></div>'};
+tick();setInterval(tick,1000);
 
 /* reveal */
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
@@ -527,7 +554,6 @@ function setDay(i,first){
  const cube=document.getElementById('cube');if(!cube)return;
  cube.style.transform='translateZ(calc(var(--r) * -1)) rotateX(-10deg) rotateY('+(spin*90)+'deg)';
  document.querySelectorAll('.chips button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===i));
- try{history.replaceState(null,'','#day-'+(i+1))}catch(e){}
  renderTL();
 }
 function renderTL(){
@@ -553,17 +579,16 @@ function open(v,d){
  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.open===v));
  body.scrollTop=0;VIEWS[v][1]();
  sheet.classList.add('on');sheet.setAttribute('aria-hidden','false');document.body.classList.add('lock');document.body.style.overflow='hidden';
- if(v!=='schedule'){try{history.replaceState(null,'','#'+v)}catch(e){}}
  setTimeout(()=>sheet.querySelector('.x').focus({preventScroll:true}),300);
 }
 function close(){
  sheet.classList.remove('on');sheet.setAttribute('aria-hidden','true');document.body.classList.remove('lock');document.body.style.overflow='';cur=null;
- try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  if(lastFocus&&lastFocus.focus)lastFocus.focus({preventScroll:true});
 }
 
 document.addEventListener('click',e=>{
  const o=e.target.closest('[data-open]');if(o){open(o.dataset.open);return}
+ if(e.target.closest('#live')){open('schedule',liveDay);setTimeout(()=>{const n=document.querySelector('.tl li.now');if(n)n.scrollIntoView({behavior:'smooth',block:'center'})},900);return}
  const dd=e.target.closest('[data-day]');if(dd){open('schedule',+dd.dataset.day);return}
  if(e.target.closest('[data-close]')){close();return}
  const ch=e.target.closest('.chips button');if(ch){setDay(+ch.dataset.d);return}
