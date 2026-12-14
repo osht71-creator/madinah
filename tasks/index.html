@@ -104,6 +104,7 @@ select{flex:1;min-width:150px}
 .list input[type=checkbox]{flex:none;width:20px;height:20px;accent-color:var(--ok);margin-top:3px}
 .list span{flex:1;word-break:break-word}
 .list .done span{text-decoration:line-through;color:var(--mut)}
+.list .done span.who{text-decoration:none;color:#fff;opacity:.6}
 .list .x{flex:none;color:#b9a782;font-size:18px;line-height:1;padding:2px 4px}
 .empty{color:#a99c7d;font-size:13.5px;padding:4px 0}
 .add{display:flex;gap:6px;margin-top:6px}
@@ -386,15 +387,29 @@ function listHtml(id, key, items, ed, numbered) {
     (ed ? '<form class="add" data-add="' + key + '"><input class="in" placeholder="' + (key === 'needs' ? 'أضف احتياجًا…' : 'أضف خطوة…') + '" maxlength="300"><button>＋</button></form>' : '');
 }
 
+function needsHtml(it, tr, ed) {
+  const owner = T(it.id).assignee || S.name;
+  let h = tr.length ? '<ul class="list">' + tr.map(r => {
+    const can = S.admin || r.to === S.name || r.from === S.name, del = S.admin || r.from === S.name;
+    return '<li class="' + (r.done ? 'done' : '') + '"><input type="checkbox" data-nr="' + r.id + '"' + (r.done ? ' checked' : '') + (can ? '' : ' disabled') + '>' +
+      '<span>' + esc(r.title) + (r.note ? ' <small style="color:var(--mut)">· ' + esc(r.note) + '</small>' : '') + '</span>' +
+      '<span class="who sm" style="flex:none;background:' + (COLORS[r.to] || '#555') + '">' + esc(r.to.split(' ')[0]) + '</span>' +
+      (del ? '<button class="x" data-nx="' + r.id + '" aria-label="حذف">×</button>' : '') + '</li>';
+  }).join('') + '</ul>' : (ed ? '' : '<div class="empty">لم يُضف شيء بعد</div>');
+  if (ed) h += '<form class="add" data-nadd="' + it.id + '"><input class="in" placeholder="أضف احتياجًا…" maxlength="200">' +
+    '<select style="flex:none;min-width:0;width:118px;font-size:13.5px" aria-label="مين يوفّره">' + S.names.map(n => '<option value="' + esc(n) + '"' + (n === owner ? ' selected' : '') + '>' + esc(n.split(' ')[0]) + '</option>').join('') + '</select><button>＋</button></form>';
+  return h;
+}
+
 function taskHtml(it) {
   const t = T(it.id), ed = canEdit(it.id), open = S.open === it.id;
   const a = t.assignee;
-  const n1 = t.needs.length, n2 = t.steps.length;
+  const tr = S.reqs.filter(r => r.task === it.id), n1 = tr.length, n2 = t.steps.length;
   let h = '<div class="task' + (it.pray ? ' pr' : '') + (open ? ' open' : '') + (t.ready ? ' ready' : '') + '" data-id="' + it.id + '">' +
     '<button class="th" data-o="' + it.id + '"><span class="tm">' + esc(it.time || '—') + '</span><span class="tt"><strong>' + esc(it.title) + '</strong>' +
     (it.sub ? '<small>' + esc(it.sub) + '</small>' : '') +
     (a ? '<span class="who" style="background:' + (COLORS[a] || '#555') + '">' + esc(a) + '</span>' : '') +
-    ((n1 || n2) ? '<span class="meta">' + (n1 ? '📦 ' + AR(t.needs.filter(x => x.done).length) + '/' + AR(n1) : '') + (n2 ? ' 🧭 ' + AR(t.steps.filter(x => x.done).length) + '/' + AR(n2) : '') + '</span>' : '') +
+    ((n1 || n2) ? '<span class="meta">' + (n1 ? '📦 ' + AR(tr.filter(r => r.done).length) + '/' + AR(n1) : '') + (n2 ? ' 🧭 ' + AR(t.steps.filter(x => x.done).length) + '/' + AR(n2) : '') + '</span>' : '') +
     '</span><span class="st"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>';
   if (open) {
     h += '<div class="tb">';
@@ -406,7 +421,7 @@ function taskHtml(it) {
         '<select data-cf="day">' + [[-1, 'مهام عامة']].concat(DAYS.map((d, i) => [i, d.n])).map(d => '<option value="' + d[0] + '"' + (d[0] === it.day ? ' selected' : '') + '>' + d[1] + '</option>').join('') + '</select></div>';
     }
     h += '<button class="toggle' + (t.ready ? ' on' : '') + '" data-rd="' + it.id + '"' + (ed ? '' : ' disabled') + '><span>' + (t.ready ? 'تم الإعداد ✓' : 'لم يتم الإعداد بعد') + '</span><span class="sw"></span></button>';
-    h += '<div class="box"><h4>📦 الاحتياجات <em>(أدوات، مشتريات، حجوزات…)</em></h4>' + listHtml(it.id, 'needs', t.needs, ed) + '</div>';
+    h += '<div class="box"><h4>📦 الاحتياجات <em>(تظهر أيضًا في قائمة الطلبات)</em></h4>' + needsHtml(it, tr, ed) + '</div>';
     h += '<div class="box"><h4>🧭 خطوات التنفيذ</h4>' + listHtml(it.id, 'steps', t.steps, ed, true) + '</div>';
     h += '<div class="box"><h4>📝 ملاحظة</h4>' + (ed ? '<textarea data-nt="' + it.id + '" placeholder="أي تفاصيل إضافية…">' + esc(t.note) + '</textarea>' : '<div class="empty" style="color:var(--g)">' + (esc(t.note) || '—') + '</div>') + '</div>';
     if (!ed) h += '<div class="lock">' + (a ? 'التعديل متاح لـ ' + esc(a) + ' ومسؤول الرحلة' : 'هذه الفقرة يعدّلها مسؤول الرحلة') + '</div>';
@@ -433,7 +448,7 @@ function bind() {
     if (f.dataset.cf === 'title' && !p.title) return toast('العنوان مطلوب', true);
     save(S.open, p);
   });
-  app.querySelectorAll('.task input[type=checkbox]').forEach(c => c.onchange = () => {
+  app.querySelectorAll('.task input[data-k]').forEach(c => c.onchange = () => {
     const id = c.closest('.task').dataset.id, k = c.dataset.k, arr = T(id)[k].map(x => Object.assign({}, x));
     arr[+c.dataset.i].done = c.checked; const p = {}; p[k] = arr; save(id, p);
   });
@@ -448,6 +463,21 @@ function bind() {
     const p = {}; p[k] = T(id)[k].concat([{ t: v, done: false }]);
     refocus = { id, k }; save(id, p);
   });
+  app.querySelectorAll('[data-nr]').forEach(c => c.onchange = () => reqAct('t_req_done', c.dataset.nr));
+  app.querySelectorAll('[data-nx]').forEach(b => b.onclick = () => { if (confirm('حذف هذا الاحتياج؟')) reqAct('t_req_del', b.dataset.nx); });
+  app.querySelectorAll('[data-nadd]').forEach(f => f.onsubmit = async e => {
+    e.preventDefault();
+    const id = f.dataset.nadd, inp = f.querySelector('input'), title = inp.value.trim(), to = f.querySelector('select').value;
+    if (!title) return;
+    inp.value = ''; S.busy++;
+    try {
+      const r = await call({ action:'t_req_add', title, to, task:id, note:'' });
+      if (!r.ok) throw r.error;
+      S.reqs = r.reqs; markSeen();
+      toast(to === S.name ? 'أُضيف الاحتياج ✓' : 'أُضيف وأُرسل إلى ' + to + ' ✓');
+    } catch (err) { inp.value = title; toast('لم يُحفظ، حاول مرة ثانية', true); }
+    S.busy--; refocus = { id, k:'nadd' }; render();
+  });
   const del = app.querySelector('[data-del]');
   if (del) del.onclick = () => { if (confirm('حذف هذه المهمة نهائيًا؟')) save(del.dataset.del, { del: true }); };
   const nt = $('#nt');
@@ -455,7 +485,7 @@ function bind() {
     const id = 'c' + Date.now(), day = S.day === 'all' ? -1 : Number(S.day);
     S.open = id; save(id, { title: 'مهمة جديدة', day: day, time: '' });
   };
-  if (refocus) { const f = app.querySelector('[data-id="' + refocus.id + '"] [data-add="' + refocus.k + '"] input'); refocus = null; f && f.focus(); }
+  if (refocus) { const f = app.querySelector(refocus.k === 'nadd' ? '[data-nadd="' + refocus.id + '"] input' : '[data-id="' + refocus.id + '"] [data-add="' + refocus.k + '"] input'); refocus = null; f && f.focus(); }
 }
 
 async function save(id, patch) {
