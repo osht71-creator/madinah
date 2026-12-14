@@ -119,6 +119,35 @@ textarea{width:100%;min-height:64px;resize:vertical;font-size:14.5px}
 .toast{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,30px);opacity:0;background:var(--g);color:#fff;padding:8px 18px;border-radius:99px;font-size:14px;transition:.25s;pointer-events:none;z-index:9;white-space:nowrap}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .toast.bad{background:var(--bad)}
+
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.nav button{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 8px;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:7px}
+.nav button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
+.badge{min-width:22px;height:22px;border-radius:99px;background:#c0392b;color:#fff;font-size:12.5px;display:inline-grid;place-items:center;padding:0 6px;animation:pop .5s}
+.badge.z{background:#cfd8d2;color:var(--g)}
+@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.2)}}
+.alert{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;background:#fff4e0;border:1.5px solid var(--gold);border-radius:14px;padding:10px 14px;font-weight:700;font-size:15px;text-align:right}
+.alert b{margin-inline-start:auto;color:#8a6a24;font-size:13px}
+.task.pr{background:transparent;border-style:dashed}
+.task.pr .tt strong{font-weight:600;color:#4c5b54}
+.rform{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:14px}
+.rform h3{font-size:16px;margin-bottom:8px}
+.rform .in,.rform select{width:100%;margin-top:8px}
+.rform .two{display:flex;gap:8px}
+.rform .two>*{flex:1;min-width:0}
+.req{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:9px}
+.req.done{opacity:.7}
+.req.done strong{text-decoration:line-through}
+.req .ck{flex:none;width:34px;height:34px;border-radius:50%;border:2.5px solid var(--line);display:grid;place-items:center;color:transparent;background:#fff}
+.req.done .ck{background:var(--ok);border-color:var(--ok);color:#fff}
+.req .ck[disabled]{opacity:.5;cursor:default}
+.req .bd{flex:1;min-width:0}
+.req strong{display:block;font-size:15.5px;word-break:break-word}
+.req small{display:block;color:var(--mut);font-size:12.5px}
+.req .ft{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:5px;font-size:12px}
+.req .ar{color:var(--mut)}
+.req .x{flex:none;color:#b9a782;font-size:20px;line-height:1;padding:2px 4px}
+.who.sm{margin-top:0;font-size:11.5px}
 footer{text-align:center;color:#a99c7d;font-size:12px;padding:30px 0 calc(30px + env(safe-area-inset-bottom))}
 </style>
 </head>
@@ -224,7 +253,7 @@ const SKIP = /النوم|قيلولة|الاستيقاظ لصلاة/;
 
 let S = { pass: localStorage.getItem('tk_pass') || '', name:'', admin:false, names:[], tasks:{},
           day: localStorage.getItem('tk_day') || 'all', who: localStorage.getItem('tk_who') || 'all',
-          status: 'all', open: null, busy: 0, showAll: false };
+          status: 'all', open: null, busy: 0, view: localStorage.getItem('tk_view') || 'tasks', reqs: [], rf: 'mine', rs: 'open' };
 if (S.who === 'none') S.who = 'all';
 
 /* ---------- api ---------- */
@@ -239,8 +268,7 @@ function toast(m, bad) { const t = $('#toast'); t.textContent = m; t.className =
 function allItems() {
   const out = [];
   DAYS.forEach((d, di) => d.items.forEach((it, i) => {
-    if (it[1] === 'pray' || SKIP.test(it[2])) return;
-    out.push({ id:'d'+di+'-'+i, day:di, time:it[0], title:it[2], sub:it[3], ord:i });
+    out.push({ id:'d'+di+'-'+i, day:di, time:it[0], title:it[2], sub:it[3], ord:i, pray: it[1] === 'pray' || SKIP.test(it[2]) });
   }));
   Object.keys(S.tasks).filter(k => k[0] === 'c').forEach(k => {
     const t = S.tasks[k];
@@ -293,25 +321,26 @@ async function load(quiet) {
   try {
     const r = await call({ action:'t_list' });
     if (!r.ok) { localStorage.removeItem('tk_pass'); S.pass = ''; return loginView(r.error === 'auth' ? 'انتهت الجلسة، ادخل من جديد' : 'كود السيرفر لم يُحدَّث بعد'); }
-    S.name = r.name; S.admin = r.admin; S.names = r.names; S.tasks = r.tasks || {};
+    S.name = r.name; S.admin = r.admin; S.names = r.names; S.tasks = r.tasks || {}; setReqs(r.reqs || [], quiet);
     if (S.who !== 'all' && S.who !== 'mine' && S.who !== 'none' && S.names.indexOf(S.who) === -1) S.who = 'all';
     render();
   } catch (e) { if (!quiet) toast('تعذّر التحميل', true); if (ic) ic.classList.remove('spin'); }
 }
 
 function render() {
+  if (S.view === 'reqs') return renderReqs();
   const me = $('#me'); me.hidden = false;
   me.innerHTML = '<span>مرحبًا <b>' + esc(S.name) + '</b>' + (S.admin ? ' · مسؤول الرحلة' : '') + '</span><button id="lo">خروج</button>';
-  $('#lo').onclick = () => { localStorage.removeItem('tk_pass'); S = Object.assign(S, { pass:'', name:'', tasks:{}, open:null }); loginView(); };
+  $('#lo').onclick = () => { localStorage.removeItem('tk_pass'); S = Object.assign(S, { pass:'', name:'', tasks:{}, open:null, reqs:[], rf:'mine', rs:'open' }); loginView(); };
 
-  const items = allItems().filter(it => T(it.id).assignee || (S.admin && S.showAll));
-  const scope = items.filter(passWho);
+  const items = allItems();
+  const scope = items.filter(it => T(it.id).assignee && passWho(it));
   const rd = scope.filter(it => T(it.id).ready).length;
   const pct = scope.length ? rd / scope.length : 0, C = 2 * Math.PI * 26;
   const who = S.who === 'all' ? 'كل المهام' : S.who === 'mine' ? 'مهامي' : S.who === 'none' ? 'مهام بدون مسؤول' : 'مهام ' + S.who;
   const cnt = n => items.filter(it => T(it.id).assignee === n).length;
 
-  let h = '<div class="sum"><div class="ring"><svg viewBox="0 0 64 64" width="64" height="64"><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="7"/>' +
+  let h = navHtml() + '<div class="sum"><div class="ring"><svg viewBox="0 0 64 64" width="64" height="64"><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="7"/>' +
     '<circle cx="32" cy="32" r="26" fill="none" stroke="#cfa752" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + C * (1 - pct) + '"/></svg><b>' + AR(Math.round(pct * 100)) + '٪</b></div>' +
     '<div class="grow"><strong>' + esc(who) + '</strong><span>' + AR(rd) + ' من ' + AR(scope.length) + ' تم إعدادها</span></div>' +
     '<button class="ic" id="rf" title="تحديث"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button></div>';
@@ -319,7 +348,7 @@ function render() {
   h += '<div class="lbl">المشرف</div><div class="chips" id="fw">' +
     chip('all', 'الكل', '', items.length) + (S.names.indexOf(S.name) > -1 ? chip('mine', 'مهامي', '', cnt(S.name)) : '') +
     S.names.filter(n => n !== S.name).map(n => chip(n, n, COLORS[n], cnt(n))).join('') +
-    (S.admin ? '<button class="chip" id="sa" aria-pressed="' + S.showAll + '">' + (S.showAll ? 'إخفاء البرامج غير المسندة' : '＋ إسناد برامج أخرى') + '</button>' : '') + '</div>';
+    '</div>';
   h += '<div class="lbl">اليوم والحالة</div><div class="chips" id="fd">' +
     [['all','كل الأيام']].concat(DAYS.map((d, i) => [String(i), d.n.replace('اليوم ', '')]), [['-1','عامة']]).map(d => '<button class="chip" data-d="' + d[0] + '" aria-pressed="' + (S.day === d[0]) + '">' + d[1] + '</button>').join('') +
     '<span style="width:10px;flex:none"></span>' +
@@ -359,7 +388,7 @@ function taskHtml(it) {
   const t = T(it.id), ed = canEdit(it.id), open = S.open === it.id;
   const a = t.assignee;
   const n1 = t.needs.length, n2 = t.steps.length;
-  let h = '<div class="task' + (open ? ' open' : '') + (t.ready ? ' ready' : '') + '" data-id="' + it.id + '">' +
+  let h = '<div class="task' + (it.pray ? ' pr' : '') + (open ? ' open' : '') + (t.ready ? ' ready' : '') + '" data-id="' + it.id + '">' +
     '<button class="th" data-o="' + it.id + '"><span class="tm">' + esc(it.time || '—') + '</span><span class="tt"><strong>' + esc(it.title) + '</strong>' +
     (it.sub ? '<small>' + esc(it.sub) + '</small>' : '') +
     (a ? '<span class="who" style="background:' + (COLORS[a] || '#555') + '">' + esc(a) + '</span>' : '') +
@@ -368,7 +397,7 @@ function taskHtml(it) {
   if (open) {
     h += '<div class="tb">';
     if (S.admin) {
-      h += '<div class="row"><label>المسؤول</label><select data-as="' + it.id + '"><option value="">— إلغاء الإسناد —</option>' +
+      h += '<div class="row"><label>المسؤول</label><select data-as="' + it.id + '"><option value="">— بدون إسناد —</option>' +
         S.names.map(n => '<option' + (n === a ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select></div>';
       if (it.custom) h += '<div class="row"><input class="in" style="flex:2;min-width:160px" data-cf="title" value="' + esc(it.title) + '" placeholder="عنوان المهمة">' +
         '<input class="in" style="flex:1;min-width:90px" data-cf="time" value="' + esc(it.time) + '" placeholder="الوقت">' +
@@ -378,7 +407,7 @@ function taskHtml(it) {
     h += '<div class="box"><h4>📦 الاحتياجات <em>(أدوات، مشتريات، حجوزات…)</em></h4>' + listHtml(it.id, 'needs', t.needs, ed) + '</div>';
     h += '<div class="box"><h4>🧭 خطوات التنفيذ</h4>' + listHtml(it.id, 'steps', t.steps, ed, true) + '</div>';
     h += '<div class="box"><h4>📝 ملاحظة</h4>' + (ed ? '<textarea data-nt="' + it.id + '" placeholder="أي تفاصيل إضافية…">' + esc(t.note) + '</textarea>' : '<div class="empty" style="color:var(--g)">' + (esc(t.note) || '—') + '</div>') + '</div>';
-    if (!ed) h += '<div class="lock">' + 'التعديل متاح لـ ' + esc(a) + ' ومسؤول الرحلة' + '</div>';
+    if (!ed) h += '<div class="lock">' + (a ? 'التعديل متاح لـ ' + esc(a) + ' ومسؤول الرحلة' : 'هذه الفقرة يعدّلها مسؤول الرحلة') + '</div>';
     h += '<div class="foot"><span>' + (t.at ? 'آخر تعديل: ' + esc(t.by) + ' · ' + AR(t.at) : '') + '</span>' + (S.admin && it.custom ? '<button class="del" data-del="' + it.id + '">حذف المهمة</button>' : '') + '</div></div>';
   }
   return h + '</div>';
@@ -389,7 +418,7 @@ let refocus = null;
 function bind() {
   const app = $('#app');
   $('#rf').onclick = () => load(true);
-  const sa = $('#sa'); if (sa) sa.onclick = () => { S.showAll = !S.showAll; if (S.showAll) S.who = 'all'; render(); };
+  bindNav();
   app.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { S.who = b.dataset.w; localStorage.setItem('tk_who', S.who); if (S.who !== 'all' && S.day !== 'all') { /* keep */ } render(); });
   app.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { S.day = b.dataset.d; localStorage.setItem('tk_day', S.day); render(); });
   app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { S.status = b.dataset.s; render(); });
@@ -453,6 +482,107 @@ setInterval(() => {
   load(true);
 }, 45000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.name && !S.busy) load(true); });
+
+
+/* ---------- الطلبات والاحتياجات ---------- */
+const pendingMine = () => S.reqs.filter(r => !r.done && r.to === S.name);
+function setReqs(list, quiet) {
+  const seen = JSON.parse(localStorage.getItem('tk_seen_' + S.name) || '[]');
+  S.reqs = list;
+  const fresh = list.filter(r => !r.done && r.to === S.name && r.from !== S.name && seen.indexOf(r.id) === -1);
+  if (fresh.length) {
+    toast('🔔 ' + (fresh.length === 1 ? 'طلب جديد من ' + fresh[0].from + ': ' + fresh[0].title : 'وصلتك ' + AR(fresh.length) + ' طلبات جديدة'));
+    try { navigator.vibrate && navigator.vibrate(200); } catch (e) {}
+  }
+  localStorage.setItem('tk_seen_' + S.name, JSON.stringify(list.map(r => r.id)));
+}
+function navHtml() {
+  const n = pendingMine().length;
+  return '<div class="nav"><button data-v="tasks" aria-pressed="' + (S.view === 'tasks') + '">📋 المهام</button>' +
+    '<button data-v="reqs" aria-pressed="' + (S.view === 'reqs') + '">📦 الطلبات والاحتياجات <span class="badge' + (n ? '' : ' z') + '">' + AR(n) + '</span></button></div>' +
+    (n && S.view === 'tasks' ? '<button class="alert" data-v="reqs">🔔 عندك ' + AR(n) + ' ' + (n === 1 ? 'طلب' : n <= 10 ? 'طلبات' : 'طلبًا') + ' بانتظار توفيرها<b>عرض ←</b></button>' : '');
+}
+function bindNav() {
+  document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { S.view = b.dataset.v; localStorage.setItem('tk_view', S.view); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+}
+function taskTitle(id) { const it = allItems().filter(x => x.id === id)[0]; return it ? it.title + (it.day >= 0 ? ' · ' + DAYS[it.day].n : '') : ''; }
+
+let rDraft = { title:'', note:'', to:'', task:'' };
+function renderReqs() {
+  const me = $('#me'); me.hidden = false;
+  me.innerHTML = '<span>مرحبًا <b>' + esc(S.name) + '</b>' + (S.admin ? ' · مسؤول الرحلة' : '') + '</span><button id="lo">خروج</button>';
+  $('#lo').onclick = () => { localStorage.removeItem('tk_pass'); S = Object.assign(S, { pass:'', name:'', tasks:{}, open:null, reqs:[], rf:'mine', rs:'open' }); loginView(); };
+  const mine = pendingMine().length;
+  const sent = S.reqs.filter(r => !r.done && r.from === S.name).length;
+  let h = navHtml() +
+    '<div class="sum"><div class="ring" style="display:grid;place-items:center;font-size:30px">' + (mine ? '🔔' : '✅') + '</div><div class="grow"><strong>' +
+    (mine ? 'عندك ' + AR(mine) + ' ' + (mine === 1 ? 'طلب' : 'طلبات') + ' بانتظار توفيرها' : 'ما عندك طلبات معلّقة') + '</strong><span>' +
+    'طلبتها أنت ولم تُوفَّر: ' + AR(sent) + ' · إجمالي الطلبات: ' + AR(S.reqs.length) + '</span></div>' +
+    '<button class="ic" id="rf" title="تحديث"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button></div>';
+
+  h += '<form class="rform" id="rfm"><h3>＋ طلب جديد</h3>' +
+    '<input class="in" id="r_t" maxlength="200" placeholder="وش تحتاج؟ (مثال: ١٠ كراتين ماء، جوائز المسابقة…)" value="' + esc(rDraft.title) + '">' +
+    '<div class="two"><select id="r_to"><option value="">— مين يوفّره؟ —</option>' + S.names.map(n => '<option' + (n === rDraft.to ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>' +
+    '<select id="r_k"><option value="">البرنامج (اختياري)</option>' + allItems().filter(it => !it.pray).map(it => '<option value="' + it.id + '"' + (it.id === rDraft.task ? ' selected' : '') + '>' + esc((it.day >= 0 ? DAYS[it.day].n.replace('اليوم ', '') + ' · ' : '') + it.title) + '</option>').join('') + '</select></div>' +
+    '<input class="in" id="r_n" maxlength="500" placeholder="تفاصيل (اختياري): الكمية، المكان، الموعد…" value="' + esc(rDraft.note) + '">' +
+    '<button class="btn gold w" type="submit">إرسال الطلب</button></form>';
+
+  const cnt = f => S.reqs.filter(r => !r.done && f(r)).length;
+  h += '<div class="lbl">عرض</div><div class="chips">' +
+    [['mine','مطلوبة مني', cnt(r => r.to === S.name)], ['sent','طلبتها أنا', cnt(r => r.from === S.name)], ['all','كل الطلبات', cnt(() => true)]]
+      .map(f => '<button class="chip" data-rf="' + f[0] + '" aria-pressed="' + (S.rf === f[0]) + '">' + f[1] + ' <em>' + AR(f[2]) + '</em></button>').join('') +
+    '<span style="width:10px;flex:none"></span>' +
+    [['open','بانتظار التوفير'],['done','تم التوفير ✓']].map(f => '<button class="chip" data-rs="' + f[0] + '" aria-pressed="' + (S.rs === f[0]) + '">' + f[1] + '</button>').join('') + '</div>';
+
+  const list = S.reqs.filter(r => (S.rf === 'mine' ? r.to === S.name : S.rf === 'sent' ? r.from === S.name : true) && (S.rs === 'done' ? r.done : !r.done)).reverse();
+  h += '<div style="margin-top:12px">' + (list.length ? list.map(r => {
+    const can = S.admin || r.to === S.name || r.from === S.name, del = S.admin || r.from === S.name;
+    return '<div class="req' + (r.done ? ' done' : '') + '"><button class="ck" data-dn="' + r.id + '"' + (can ? '' : ' disabled') + ' aria-label="تم التوفير"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>' +
+      '<div class="bd"><strong>' + esc(r.title) + '</strong>' + (r.note ? '<small>' + esc(r.note) + '</small>' : '') + (r.task ? '<small>📍 ' + esc(taskTitle(r.task)) + '</small>' : '') +
+      '<div class="ft"><span class="who sm" style="background:' + (COLORS[r.from] || '#555') + '">' + esc(r.from) + '</span><span class="ar">←</span><span class="who sm" style="background:' + (COLORS[r.to] || '#555') + '">' + esc(r.to) + '</span>' +
+      '<span class="ar">' + AR(r.done ? 'وُفِّر ' + r.doneAt : r.at) + '</span></div></div>' +
+      (del ? '<button class="x" data-rx="' + r.id + '" aria-label="حذف">×</button>' : '') + '</div>';
+  }).join('') : '<div class="none">' + (S.rs === 'done' ? 'لا توجد طلبات موفّرة بعد' : S.rf === 'mine' ? 'ما عليك طلبات الحين 👌' : 'لا توجد طلبات') + '</div>') + '</div>';
+
+  $('#app').innerHTML = h;
+  bindNav();
+  $('#rf').onclick = () => load(true);
+  ['r_t','r_n','r_to','r_k'].forEach(k => $('#' + k).oninput = $('#' + k).onchange = () => { rDraft = { title: $('#r_t').value, note: $('#r_n').value, to: $('#r_to').value, task: $('#r_k').value }; });
+  $('#rfm').onsubmit = async e => {
+    e.preventDefault();
+    const d = { title: $('#r_t').value.trim(), note: $('#r_n').value.trim(), to: $('#r_to').value, task: $('#r_k').value };
+    if (!d.title) return toast('اكتب الطلب', true);
+    if (!d.to) return toast('اختر مين يوفّره', true);
+    S.busy++;
+    try {
+      const r = await call(Object.assign({ action:'t_req_add' }, d));
+      if (!r.ok) throw r.error;
+      rDraft = { title:'', note:'', to:'', task:'' };
+      S.reqs = r.reqs; markSeen(); if (d.to !== S.name) S.rf = 'sent'; S.rs = 'open';
+      toast('أُرسل الطلب إلى ' + d.to + ' ✓');
+    } catch (err) { toast('لم يُرسل، حاول مرة ثانية', true); }
+    S.busy--; render();
+  };
+  document.querySelectorAll('[data-rf]').forEach(b => b.onclick = () => { S.rf = b.dataset.rf; render(); });
+  document.querySelectorAll('[data-rs]').forEach(b => b.onclick = () => { S.rs = b.dataset.rs; render(); });
+  document.querySelectorAll('[data-dn]').forEach(b => b.onclick = () => { if (!b.disabled) reqAct('t_req_done', b.dataset.dn); });
+  document.querySelectorAll('[data-rx]').forEach(b => b.onclick = () => { if (confirm('حذف هذا الطلب؟')) reqAct('t_req_del', b.dataset.rx); });
+}
+function markSeen() { localStorage.setItem('tk_seen_' + S.name, JSON.stringify(S.reqs.map(r => r.id))); }
+async function reqAct(action, id) {
+  const r0 = S.reqs.filter(r => r.id === id)[0]; if (!r0) return;
+  const prev = S.reqs.slice();
+  if (action === 't_req_done') r0.done = !r0.done; else S.reqs = S.reqs.filter(r => r.id !== id);
+  const done = r0.done;
+  render(); S.busy++;
+  try {
+    const r = await call({ action, id, done });
+    if (!r.ok) throw r.error;
+    S.reqs = r.reqs; markSeen();
+    toast(action === 't_req_del' ? 'تم الحذف' : done ? 'تم التوفير ✓' : 'رجع الطلب للانتظار');
+  } catch (e) { S.reqs = prev; if (action === 't_req_done') r0.done = !done; toast(e === 'perm' ? 'ليس لديك صلاحية' : 'لم يُحفظ، حاول مرة ثانية', true); }
+  S.busy--; render();
+}
 
 load();
 </script>
