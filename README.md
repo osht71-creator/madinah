@@ -4,4 +4,5 @@
 
 - `index.html` صفحة التسجيل
 - `admin.html` صفحة الردود (بكلمة مرور)
+- `tasks/` منصة مهام المشرفين (دخول برقم سري لكل مشرف)
 - `Code.gs` كود Google Apps Script لحفظ المسجلين في Google Sheet
