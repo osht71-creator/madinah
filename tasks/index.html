@@ -224,7 +224,8 @@ const SKIP = /النوم|قيلولة|الاستيقاظ لصلاة/;
 
 let S = { pass: localStorage.getItem('tk_pass') || '', name:'', admin:false, names:[], tasks:{},
           day: localStorage.getItem('tk_day') || 'all', who: localStorage.getItem('tk_who') || 'all',
-          status: 'all', open: null, busy: 0 };
+          status: 'all', open: null, busy: 0, showAll: false };
+if (S.who === 'none') S.who = 'all';
 
 /* ---------- api ---------- */
 async function call(body) {
@@ -303,7 +304,7 @@ function render() {
   me.innerHTML = '<span>مرحبًا <b>' + esc(S.name) + '</b>' + (S.admin ? ' · مسؤول الرحلة' : '') + '</span><button id="lo">خروج</button>';
   $('#lo').onclick = () => { localStorage.removeItem('tk_pass'); S = Object.assign(S, { pass:'', name:'', tasks:{}, open:null }); loginView(); };
 
-  const items = allItems();
+  const items = allItems().filter(it => T(it.id).assignee || (S.admin && S.showAll));
   const scope = items.filter(passWho);
   const rd = scope.filter(it => T(it.id).ready).length;
   const pct = scope.length ? rd / scope.length : 0, C = 2 * Math.PI * 26;
@@ -312,13 +313,13 @@ function render() {
 
   let h = '<div class="sum"><div class="ring"><svg viewBox="0 0 64 64" width="64" height="64"><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="7"/>' +
     '<circle cx="32" cy="32" r="26" fill="none" stroke="#cfa752" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + C * (1 - pct) + '"/></svg><b>' + AR(Math.round(pct * 100)) + '٪</b></div>' +
-    '<div class="grow"><strong>' + esc(who) + '</strong><span>' + AR(rd) + ' من ' + AR(scope.length) + ' تم إعدادها · ' + AR(items.filter(it => !T(it.id).assignee).length) + ' بدون مسؤول</span></div>' +
+    '<div class="grow"><strong>' + esc(who) + '</strong><span>' + AR(rd) + ' من ' + AR(scope.length) + ' تم إعدادها</span></div>' +
     '<button class="ic" id="rf" title="تحديث"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button></div>';
 
   h += '<div class="lbl">المشرف</div><div class="chips" id="fw">' +
     chip('all', 'الكل', '', items.length) + (S.names.indexOf(S.name) > -1 ? chip('mine', 'مهامي', '', cnt(S.name)) : '') +
     S.names.filter(n => n !== S.name).map(n => chip(n, n, COLORS[n], cnt(n))).join('') +
-    chip('none', 'بدون مسؤول', '#d9cba8', items.filter(it => !T(it.id).assignee).length) + '</div>';
+    (S.admin ? '<button class="chip" id="sa" aria-pressed="' + S.showAll + '">' + (S.showAll ? 'إخفاء البرامج غير المسندة' : '＋ إسناد برامج أخرى') + '</button>' : '') + '</div>';
   h += '<div class="lbl">اليوم والحالة</div><div class="chips" id="fd">' +
     [['all','كل الأيام']].concat(DAYS.map((d, i) => [String(i), d.n.replace('اليوم ', '')]), [['-1','عامة']]).map(d => '<button class="chip" data-d="' + d[0] + '" aria-pressed="' + (S.day === d[0]) + '">' + d[1] + '</button>').join('') +
     '<span style="width:10px;flex:none"></span>' +
@@ -361,13 +362,13 @@ function taskHtml(it) {
   let h = '<div class="task' + (open ? ' open' : '') + (t.ready ? ' ready' : '') + '" data-id="' + it.id + '">' +
     '<button class="th" data-o="' + it.id + '"><span class="tm">' + esc(it.time || '—') + '</span><span class="tt"><strong>' + esc(it.title) + '</strong>' +
     (it.sub ? '<small>' + esc(it.sub) + '</small>' : '') +
-    (a ? '<span class="who" style="background:' + (COLORS[a] || '#555') + '">' + esc(a) + '</span>' : '<span class="who none">بدون مسؤول</span>') +
+    (a ? '<span class="who" style="background:' + (COLORS[a] || '#555') + '">' + esc(a) + '</span>' : '') +
     ((n1 || n2) ? '<span class="meta">' + (n1 ? '📦 ' + AR(t.needs.filter(x => x.done).length) + '/' + AR(n1) : '') + (n2 ? ' 🧭 ' + AR(t.steps.filter(x => x.done).length) + '/' + AR(n2) : '') + '</span>' : '') +
     '</span><span class="st"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>';
   if (open) {
     h += '<div class="tb">';
     if (S.admin) {
-      h += '<div class="row"><label>المسؤول</label><select data-as="' + it.id + '"><option value="">— بدون مسؤول —</option>' +
+      h += '<div class="row"><label>المسؤول</label><select data-as="' + it.id + '"><option value="">— إلغاء الإسناد —</option>' +
         S.names.map(n => '<option' + (n === a ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select></div>';
       if (it.custom) h += '<div class="row"><input class="in" style="flex:2;min-width:160px" data-cf="title" value="' + esc(it.title) + '" placeholder="عنوان المهمة">' +
         '<input class="in" style="flex:1;min-width:90px" data-cf="time" value="' + esc(it.time) + '" placeholder="الوقت">' +
@@ -377,7 +378,7 @@ function taskHtml(it) {
     h += '<div class="box"><h4>📦 الاحتياجات <em>(أدوات، مشتريات، حجوزات…)</em></h4>' + listHtml(it.id, 'needs', t.needs, ed) + '</div>';
     h += '<div class="box"><h4>🧭 خطوات التنفيذ</h4>' + listHtml(it.id, 'steps', t.steps, ed, true) + '</div>';
     h += '<div class="box"><h4>📝 ملاحظة</h4>' + (ed ? '<textarea data-nt="' + it.id + '" placeholder="أي تفاصيل إضافية…">' + esc(t.note) + '</textarea>' : '<div class="empty" style="color:var(--g)">' + (esc(t.note) || '—') + '</div>') + '</div>';
-    if (!ed) h += '<div class="lock">' + (a ? 'التعديل متاح لـ ' + esc(a) + ' ومسؤول الرحلة' : 'المهمة لم تُسند بعد — مسؤول الرحلة يحدد المسؤول') + '</div>';
+    if (!ed) h += '<div class="lock">' + 'التعديل متاح لـ ' + esc(a) + ' ومسؤول الرحلة' + '</div>';
     h += '<div class="foot"><span>' + (t.at ? 'آخر تعديل: ' + esc(t.by) + ' · ' + AR(t.at) : '') + '</span>' + (S.admin && it.custom ? '<button class="del" data-del="' + it.id + '">حذف المهمة</button>' : '') + '</div></div>';
   }
   return h + '</div>';
@@ -388,6 +389,7 @@ let refocus = null;
 function bind() {
   const app = $('#app');
   $('#rf').onclick = () => load(true);
+  const sa = $('#sa'); if (sa) sa.onclick = () => { S.showAll = !S.showAll; if (S.showAll) S.who = 'all'; render(); };
   app.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { S.who = b.dataset.w; localStorage.setItem('tk_who', S.who); if (S.who !== 'all' && S.day !== 'all') { /* keep */ } render(); });
   app.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { S.day = b.dataset.d; localStorage.setItem('tk_day', S.day); render(); });
   app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { S.status = b.dataset.s; render(); });
