@@ -6,3 +6,4 @@
 - `admin.html` صفحة الردود (بكلمة مرور)
 - `tasks/` منصة مهام المشرفين (دخول برقم سري لكل مشرف)
 - `Code.gs` كود Google Apps Script لحفظ المسجلين في Google Sheet
+- `feedback/` تقييم الرحلة ورسائل الطلاب للمشرفين والمدرسة (`feedback/admin.html` للإدارة، و`feedback/Code.gs` سكربت مستقل للرسائل)

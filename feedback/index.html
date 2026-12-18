@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>قيّم رحلتك | على خطى الحبيب ٤</title>
+<meta name="theme-color" content="#0c2c22">
+<meta property="og:title" content="قيّم رحلة «على خطى الحبيب ٤»">
+<meta property="og:description" content="اكتب كلمتك للمشرفين والمدرسة #على_خطى_الحبيب">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c2c22;--card:#10392c;--gold:#c9a54a;--gold2:#e0c06d;--cream:#f6efdc;--muted:#9fb8ad;--line:rgba(201,165,74,.3);--err:#ff9b8a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);font-family:"Baloo Bhaijaan 2",system-ui,sans-serif;color:var(--cream);min-height:100vh;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(ellipse at top,rgba(201,165,74,.14),transparent 60%)}
+.wrap{max-width:520px;margin:0 auto;padding:22px 16px 40px}
+header{text-align:center;margin-bottom:18px}
+header .school{width:74px;display:block;margin:0 auto 8px}
+header .title{width:min(300px,82%);display:block;margin:0 auto 4px}
+.slogan{color:var(--gold2);font-weight:700;font-size:19px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px 18px}
+h1{font-size:22px;font-weight:800;text-align:center;margin-bottom:4px}
+.sub{text-align:center;color:var(--muted);font-size:15px;margin-bottom:12px}
+label{display:block;font-weight:600;font-size:16px;margin:14px 2px 6px}
+label i{font-style:normal;color:var(--muted);font-weight:400;font-size:13px}
+input,textarea{width:100%;font:inherit;font-size:17px;color:var(--cream);background:#0a261d;border:1.5px solid rgba(201,165,74,.25);border-radius:14px;padding:12px 14px;outline:none}
+textarea{min-height:150px;resize:vertical;line-height:1.8}
+input:focus,textarea:focus{border-color:var(--gold)}
+.stars{display:flex;gap:6px;justify-content:center;direction:ltr;flex-direction:row-reverse}
+.stars button{background:none;border:0;font-size:38px;line-height:1;color:rgba(159,184,173,.3);cursor:pointer;padding:2px;transition:transform .15s}
+.stars button.on{color:var(--gold2)}
+.stars button:active{transform:scale(1.2)}
+.count{text-align:left;font-size:13px;color:var(--muted);margin-top:4px;direction:ltr}
+.count.over{color:var(--err)}
+.tag{color:var(--gold2);font-weight:700}
+.btn{width:100%;margin-top:18px;font:inherit;font-size:20px;font-weight:800;color:#163327;background:linear-gradient(180deg,var(--gold2),var(--gold));border:0;border-radius:14px;padding:13px;cursor:pointer}
+.btn:disabled{opacity:.6}
+.btn.wa{background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn.ghost{background:none;border:1.5px solid var(--line);color:var(--gold2);font-size:17px}
+.err{display:none;text-align:center;color:var(--err);margin-top:10px;font-size:15px}
+.done{display:none;text-align:center}
+.done .check{width:66px;height:66px;border-radius:50%;background:var(--gold);color:#163327;font-size:36px;font-weight:800;display:grid;place-items:center;margin:0 auto 10px}
+.done img{width:100%;border-radius:16px;margin-top:14px;border:1px solid var(--line)}
+.hint{color:var(--muted);font-size:13px;margin-top:8px}
+.demo{display:none;background:#3a2f0f;color:#f3d98a;border:1px dashed var(--gold);border-radius:10px;padding:8px;font-size:13px;text-align:center;margin-bottom:12px}
+footer{text-align:center;color:#6f8c80;font-size:12px;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="demo" id="demo">وضع تجربة — الرسائل ما تنحفظ لين يُضاف رابط Google Apps Script</div>
+  <header>
+    <img class="school" src="school.png" alt="مدارس الأندلس الأهلية">
+    <img class="title" src="title.png" alt="على خطى الحبيب ٤">
+    <div class="slogan">نعرف السيَر ونقتفي الأثر</div>
+  </header>
+
+  <form class="card" id="form" novalidate>
+    <h1>كيف كانت رحلتك؟</h1>
+    <p class="sub">اكتب كلمتك للمشرفين والمدرسة على وسم <span class="tag">#على_خطى_الحبيب</span></p>
+
+    <label>قيّم الرحلة <i>(اختياري)</i></label>
+    <div class="stars" id="stars"></div>
+
+    <label for="name">اسمك <i>(اختياري)</i></label>
+    <input id="name" maxlength="40" autocomplete="name" placeholder="اتركه فاضي لو تبغى ترسل بدون اسم">
+
+    <label for="msg">رسالتك</label>
+    <textarea id="msg" maxlength="280" placeholder="أكثر موقف أثّر فيك، كلمة شكر للمشرفين، أو اقتراح للرحلة الجاية…"></textarea>
+    <div class="count" id="count">0 / 280</div>
+
+    <button class="btn" id="send" type="submit">أرسل رسالتي</button>
+    <div class="err" id="err"></div>
+  </form>
+
+  <div class="card done" id="done">
+    <div class="check">✓</div>
+    <h1>وصلت رسالتك، جزاك الله خيرًا</h1>
+    <p class="sub">هذي رسالتك على شكل تغريدة — تقدر تشاركها</p>
+    <img id="preview" alt="">
+    <button class="btn wa" id="share">مشاركة على واتساب</button>
+    <p class="hint">من قائمة المشاركة اختر «واتساب»</p>
+    <button class="btn ghost" id="again">أكتب رسالة ثانية</button>
+  </div>
+
+  <footer>مدارس الأندلس الأهلية — رحلة على خطى الحبيب ٤</footer>
+</div>
+
+<script src="card.js"></script>
+<script>
+  const API_URL = ""; // رابط Google Apps Script الخاص بالرسائل (feedback/Code.gs)
+  const DEMO = !API_URL;
+  if (DEMO) document.getElementById('demo').style.display = 'block';
+
+  const $ = id => document.getElementById(id);
+  let rating = 0, blob = null;
+
+  const starsEl = $('stars');
+  for (let i = 1; i <= 5; i++) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = '★'; b.setAttribute('aria-label', i + ' نجوم');
+    b.onclick = () => { rating = rating === i ? 0 : i; paint(); };
+    starsEl.appendChild(b);
+  }
+  function paint() { [...starsEl.children].forEach((b, i) => b.classList.toggle('on', i < rating)); }
+
+  $('msg').addEventListener('input', () => {
+    const n = $('msg').value.trim().length;
+    $('count').textContent = n + ' / 280';
+    $('count').classList.toggle('over', n > 280);
+  });
+
+  function showErr(t) { $('err').textContent = t; $('err').style.display = t ? 'block' : 'none'; }
+
+  $('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const message = $('msg').value.trim(), name = $('name').value.trim();
+    if (message.length < 3) { showErr('اكتب رسالتك أول 🙏'); $('msg').focus(); return; }
+    showErr(''); $('send').disabled = true; $('send').textContent = 'جاري الإرسال…';
+    try {
+      if (!DEMO) {
+        const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ name, message, rating }) });
+        const j = await r.json();
+        if (!j.ok) throw new Error(j.error || 'x');
+      }
+      const cv = await TweetCard.render({ name, message, rating, time: Date.now() });
+      blob = await TweetCard.toBlob(cv);
+      $('preview').src = URL.createObjectURL(blob);
+      $('form').style.display = 'none'; $('done').style.display = 'block';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      showErr('صار خطأ في الإرسال، تأكد من النت وحاول مرة ثانية');
+    } finally {
+      $('send').disabled = false; $('send').textContent = 'أرسل رسالتي';
+    }
+  });
+
+  $('share').onclick = () => blob && TweetCard.share(blob);
+  $('again').onclick = () => {
+    $('msg').value = ''; $('name').value = ''; rating = 0; paint(); $('count').textContent = '0 / 280';
+    $('done').style.display = 'none'; $('form').style.display = 'block';
+  };
+</script>
+</body>
+</html>
