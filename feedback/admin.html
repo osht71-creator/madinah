@@ -31,6 +31,15 @@ input{width:100%;font:inherit;font-size:17px;color:var(--cream);background:#0a26
 .item img{width:100%;border-radius:12px;display:block;background:#0a261d;min-height:120px}
 .meta{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin:8px 4px 0}
 .acts{display:flex;gap:8px;margin-top:10px}
+.item.sent{border-color:#25d366;box-shadow:0 0 0 2px rgba(37,211,102,.35)}
+.item{position:relative}
+.badge{display:none;position:absolute;top:-10px;left:14px;background:#25d366;color:#fff;font-weight:800;font-size:14px;padding:3px 12px;border-radius:20px;z-index:2}
+.item.sent .badge{display:block}
+.mark{font:inherit;font-size:15px;font-weight:700;color:var(--muted);background:none;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
+.item.sent .mark{color:#25d366;border-color:#25d366}
+.filters{display:flex;gap:6px;margin-bottom:12px}
+.filters button{flex:1;font:inherit;font-size:15px;font-weight:700;color:var(--muted);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:8px;cursor:pointer}
+.filters button.on{color:#163327;background:var(--gold2);border-color:var(--gold2)}
 .wa{flex:1;font:inherit;font-size:17px;font-weight:800;color:#fff;background:#25d366;border:0;border-radius:12px;padding:10px;cursor:pointer}
 .del{font:inherit;font-size:15px;font-weight:700;color:var(--err);background:none;border:1.5px solid rgba(255,155,138,.35);border-radius:12px;padding:10px 14px;cursor:pointer}
 .empty{text-align:center;color:var(--muted);padding:30px 10px}
@@ -55,11 +64,15 @@ input{width:100%;font:inherit;font-size:17px;color:var(--cream);background:#0a26
   <div id="panel" style="display:none">
     <div class="bar">
       <div class="stat">الرسائل: <b id="total">٠</b></div>
+      <div class="stat">أرسلتها: <b id="sentN">٠</b></div>
       <div class="stat">متوسط التقييم: <b id="avg">—</b></div>
       <button class="small" id="refresh">تحديث</button>
       <a class="small" id="sheet" target="_blank" style="display:none">فتح الشيت</a>
     </div>
     <p class="hint">اضغط «إرسال واتساب» على أي رسالة، ومن قائمة المشاركة اختر واتساب — تروح كصورة تغريدة</p>
+    <div class="filters" id="filters">
+      <button data-f="all" class="on">الكل</button><button data-f="todo">ما أرسلتها</button><button data-f="sent">أرسلتها ✓</button>
+    </div>
     <div id="list"></div>
   </div>
 </div>
@@ -102,16 +115,42 @@ input{width:100%;font:inherit;font-size:17px;color:var(--cream);background:#0a26
 
   function lerr(t) { $('lerr').textContent = t; $('lerr').style.display = t ? 'block' : 'none'; }
 
+  // تعليم الرسائل المرسلة على واتساب — ينحفظ في هذا الجوال
+  let SENT = {};
+  try { SENT = JSON.parse(localStorage.getItem('fb_sent') || '{}'); } catch (e) {}
+  let FILTER = 'all', ROWS = [];
+  function saveSent() { try { localStorage.setItem('fb_sent', JSON.stringify(SENT)); } catch (e) {} }
+  function setSent(it, id, on) {
+    if (on) SENT[id] = Date.now(); else delete SENT[id];
+    saveSent(); it.classList.toggle('sent', on);
+    it.querySelector('.mark').textContent = on ? 'أُرسلت ✓' : 'علّمها مرسلة';
+    counts(); applyFilter();
+  }
+  function counts() { $('sentN').textContent = ar(ROWS.filter(r => SENT[r.id]).length) + ' / ' + ar(ROWS.length); }
+  function applyFilter() {
+    [...$('list').querySelectorAll('.item')].forEach(it => {
+      const s = it.classList.contains('sent');
+      it.style.display = FILTER === 'all' || (FILTER === 'sent') === s ? '' : 'none';
+    });
+  }
+  $('filters').onclick = e => {
+    const f = e.target.dataset && e.target.dataset.f; if (!f) return;
+    FILTER = f; [...$('filters').children].forEach(b => b.classList.toggle('on', b.dataset.f === f)); applyFilter();
+  };
+
   async function draw(rows) {
+    ROWS = rows; counts();
     $('total').textContent = ar(rows.length);
     const rated = rows.filter(r => r.rating > 0);
     $('avg').textContent = rated.length ? ar((rated.reduce((s, r) => s + r.rating, 0) / rated.length).toFixed(1)) + ' ★' : '—';
     const list = $('list'); list.innerHTML = '';
     if (!rows.length) { list.innerHTML = '<div class="empty">ما وصلت رسائل للحين</div>'; return; }
     for (const r of rows) {
-      const it = document.createElement('div'); it.className = 'item';
+      const it = document.createElement('div'); it.className = 'item' + (SENT[r.id] ? ' sent' : '');
       it.innerHTML = `<img alt=""><div class="meta"><span></span><span>${ar(r.time)}</span></div>
-        <div class="acts"><button class="wa" disabled>إرسال واتساب</button><button class="del">حذف</button></div>`;
+        <div class="acts"><button class="wa" disabled>إرسال واتساب</button><button class="mark">${SENT[r.id] ? 'أُرسلت ✓' : 'علّمها مرسلة'}</button><button class="del">حذف</button></div>`;
+      it.insertAdjacentHTML('afterbegin', '<div class="badge">✓ أرسلتها</div>');
+      it.querySelector('.mark').onclick = () => setSent(it, r.id, !SENT[r.id]);
       it.querySelector('.meta span').textContent = r.name || 'بدون اسم';
       list.appendChild(it);
       const t = r.time ? new Date(r.time.replace(' ', 'T')) : Date.now();
@@ -119,14 +158,14 @@ input{width:100%;font:inherit;font-size:17px;color:var(--cream);background:#0a26
         .then(TweetCard.toBlob).then(blob => {
           it.querySelector('img').src = URL.createObjectURL(blob);
           const b = it.querySelector('.wa'); b.disabled = false;
-          b.onclick = () => TweetCard.share(blob, 'risala-' + r.id + '.png');
+          b.onclick = async () => { const res = await TweetCard.share(blob, 'risala-' + r.id + '.png'); if (res !== 'cancel') setSent(it, r.id, true); };
         });
       it.querySelector('.del').onclick = async () => {
         if (!confirm('حذف هذي الرسالة نهائيًا؟')) return;
         const j = await api({ action: 'delete', row: r.row, id: r.id });
         if (j.ok) load(); else alert('ما انحذفت، حدّث الصفحة وجرب مرة ثانية');
       };
-    }
+    }    applyFilter();
   }
 
   $('enter').onclick = () => { KEY = $('key').value.trim(); if (KEY.length < 4 && !DEMO) return lerr('كلمة المرور ٤ أحرف أو أكثر'); lerr(''); load(); };
