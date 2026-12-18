@@ -15,7 +15,7 @@
 
 const SHEET_NAME = 'الرسائل';
 const HEADERS = ['#', 'الوقت', 'الاسم', 'التقييم', 'الرسالة', 'معرّف'];
-const MAX_LEN = 280;
+const MAX_LEN = 45000;          // بدون حد فعلي (هذا حد خلية قوقل شيت فقط)
 const PROPS = PropertiesService.getScriptProperties();
 
 function json_(o) {

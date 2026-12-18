@@ -68,8 +68,7 @@ footer{text-align:center;color:#6f8c80;font-size:12px;margin-top:20px}
     <input id="name" maxlength="40" autocomplete="name" placeholder="اتركه فاضي لو تبغى ترسل بدون اسم">
 
     <label for="msg">رسالتك</label>
-    <textarea id="msg" maxlength="280" placeholder="أكثر موقف أثّر فيك، كلمة شكر للمشرفين، أو اقتراح للرحلة الجاية…"></textarea>
-    <div class="count" id="count">0 / 280</div>
+    <textarea id="msg" placeholder="أكثر موقف أثّر فيك، كلمة شكر للمشرفين، أو اقتراح للرحلة الجاية…"></textarea>
 
     <button class="btn" id="send" type="submit">أرسل رسالتي</button>
     <div class="err" id="err"></div>
@@ -105,11 +104,6 @@ footer{text-align:center;color:#6f8c80;font-size:12px;margin-top:20px}
   }
   function paint() { [...starsEl.children].forEach((b, i) => b.classList.toggle('on', i < rating)); }
 
-  $('msg').addEventListener('input', () => {
-    const n = $('msg').value.trim().length;
-    $('count').textContent = n + ' / 280';
-    $('count').classList.toggle('over', n > 280);
-  });
 
   function showErr(t) { $('err').textContent = t; $('err').style.display = t ? 'block' : 'none'; }
 
@@ -138,7 +132,7 @@ footer{text-align:center;color:#6f8c80;font-size:12px;margin-top:20px}
 
   $('share').onclick = () => blob && TweetCard.share(blob);
   $('again').onclick = () => {
-    $('msg').value = ''; $('name').value = ''; rating = 0; paint(); $('count').textContent = '0 / 280';
+    $('msg').value = ''; $('name').value = ''; rating = 0; paint();
     $('done').style.display = 'none'; $('form').style.display = 'block';
   };
 </script>
