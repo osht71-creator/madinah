@@ -96,7 +96,7 @@
 
     // الاسم + علامة التوثيق
     const nameR = avX - 26;
-    const name = (d.name || '').trim() || 'مشارك في الرحلة';
+    const name = (d.name || '').trim() || 'بدون اسم';
     ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
     ctx.font = `800 46px ${FONT}`; ctx.fillStyle = C.cream;
     ctx.fillText(name, nameR, avY + 52);
