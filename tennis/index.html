@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بطولة تنس الطاولة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--night:#0B1F22;--table:#1A4A47;--lime:#A6F11F;--red:#E0362C;--gold:#D9B45A;--white:#F4F7F2;--muted:#9FB7B2;--line:rgba(166,241,31,.35)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--night);color:var(--white);font:500 17px/1.6 "Baloo Bhaijaan 2",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.1;font-weight:800}
+a{color:inherit}
+.wrap{max-width:1240px;margin:auto;padding-inline:18px}
+.tag{display:inline-block;background:var(--lime);color:var(--night);font-weight:800;padding:2px 16px;transform:skewX(-12deg);border-radius:3px}
+.tag>span{display:inline-block;transform:skewX(12deg)}
+.bolt{display:block;width:min(340px,70%);height:22px;margin:14px auto 0}
+.dots{background-image:radial-gradient(rgba(166,241,31,.13) 1.6px,transparent 1.8px);background-size:22px 22px}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body data-mode="public">
+
+<style>
+nav{position:sticky;top:0;z-index:20;background:rgba(11,31,34,.92);backdrop-filter:blur(8px);border-bottom:1px solid rgba(166,241,31,.18)}
+nav .wrap{display:flex;align-items:center;gap:14px;min-height:60px}
+nav .brand{display:flex;align-items:center;gap:10px;font-weight:800;text-decoration:none;flex:none}
+nav .brand img{width:38px;height:38px}
+nav .links{display:flex;gap:4px;overflow-x:auto;margin-inline-start:auto;scrollbar-width:none}
+nav .links a{flex:none;text-decoration:none;padding:8px 12px;border-radius:10px;color:var(--muted);font-weight:600}
+nav .links a:hover{color:var(--lime)}
+@media(max-width:560px){nav .brand span{display:none}}
+</style>
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="logo.png" alt=""><span>بطولة تنس الطاولة</span></a>
+    <div class="links">
+      <a href="#bracket">المواجهات</a>
+      <a href="#players">المشاركون</a>
+      <a href="#about">عن البطولة</a>
+    </div>
+  </div>
+</nav>
+
+<style>
+#admin{display:none;padding:34px 0 60px}
+body.adm #admin{display:block}
+body.adm nav .links,body.adm .hero,body.adm .stats,body.adm #bracket,body.adm #players,body.adm #about{display:none}
+.adm-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.adm-head h2{font-size:clamp(30px,6vw,44px)}
+.status{font-size:15px;color:var(--muted)}
+.status.err{color:#ff8a80}
+.amatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
+.am{background:#0f2a2d;border:2px solid rgba(166,241,31,.35);border-radius:16px;padding:14px}
+.am.done{border-color:var(--lime)}
+.am h3{font-size:18px;color:var(--lime);margin-bottom:10px;display:flex;justify-content:space-between}
+.am h3 small{color:var(--muted);font-weight:600;font-size:14px}
+.pick{display:block;width:100%;text-align:start;border:2px solid rgba(166,241,31,.25);background:#0b1f22;color:var(--white);border-radius:12px;padding:10px 14px;min-height:48px;font-weight:700;font-size:17px;margin-bottom:8px}
+.pick[aria-pressed=true]{background:var(--lime);color:var(--night);border-color:var(--lime)}
+.pick[aria-pressed=true]::before{content:"الفائز: ";font-weight:800}
+.sets{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 10px;font-weight:700}
+.sets input{width:64px;font:inherit;font-size:18px;text-align:center;background:#0b1f22;color:var(--white);border:2px solid rgba(166,241,31,.35);border-radius:10px;min-height:46px}
+.row{display:flex;gap:8px}
+.save{flex:1;border:0;background:var(--lime);color:var(--night);font-weight:800;border-radius:12px;min-height:46px;font-size:17px}
+.clear{border:1px solid rgba(224,54,44,.6);background:none;color:#ff8a80;border-radius:12px;min-height:46px;padding:0 14px}
+.save:disabled,.clear:disabled{opacity:.4;cursor:not-allowed}
+.msg{font-size:14px;margin-top:8px;min-height:1.2em;color:var(--muted)}
+.wait{color:var(--muted);text-align:center;padding:30px}
+.adm-tabs{margin-bottom:16px}
+</style>
+<section id="admin">
+  <div class="wrap">
+    <div class="adm-head">
+      <div><h2>إدارة النتائج</h2><div class="status" id="admStatus">جاري الاتصال…</div></div>
+      <div class="row"><a class="cta" style="margin:0" href="./">صفحة الطلاب</a><button class="clear" id="logout">خروج</button></div>
+    </div>
+    <form id="login" class="am" style="max-width:420px;margin:30px auto" hidden>
+      <h3>دخول الإدارة</h3>
+      <p class="status">أول كلمة مرور تكتبها تصير هي كلمة مرور الإدارة.</p>
+      <input id="pw" type="password" autocomplete="current-password" placeholder="كلمة المرور" style="width:100%;font:inherit;font-size:16px;background:#0b1f22;color:var(--white);border:2px solid rgba(166,241,31,.35);border-radius:12px;min-height:48px;padding:0 14px;margin:8px 0 12px">
+      <button class="save" style="width:100%">دخول</button>
+      <div class="msg" id="lmsg"></div>
+    </form>
+    <div id="admBody" hidden>
+    <div class="rtabs adm-tabs" id="admTabs"></div>
+    <div class="amatches" id="admList"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.hero{position:relative;overflow:hidden;text-align:center;padding:34px 0 46px;background:radial-gradient(ellipse at 50% 55%,var(--table) 0,transparent 62%)}
+.hero::before,.hero::after{content:"";position:absolute;width:260px;height:520px;background:repeating-linear-gradient(135deg,transparent 0 26px,rgba(166,241,31,.09) 26px 34px);pointer-events:none}
+.hero::before{top:-120px;left:-80px;transform:rotate(0)}
+.hero::after{bottom:-160px;right:-80px}
+.school{width:min(200px,48vw);margin:0 auto 18px;display:block}
+.hero .logo{width:min(250px,58vw);display:block;margin:6px auto -6px;filter:drop-shadow(0 18px 40px rgba(0,0,0,.5))}
+.hero h1{font-size:clamp(48px,11vw,112px);margin-top:4px}
+.hero h1 small{display:block;font-size:.36em;color:var(--lime);font-weight:700;margin-bottom:-4px}
+.slogan{font-size:clamp(20px,3.4vw,28px);font-weight:700;margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:22px;font-size:18px}
+.cta{display:inline-flex;align-items:center;gap:8px;margin-top:28px;background:var(--lime);color:var(--night);font-weight:800;font-size:19px;padding:12px 28px;border-radius:14px;text-decoration:none;box-shadow:0 0 34px rgba(166,241,31,.35)}
+</style>
+<header class="hero dots" id="top">
+  <div class="wrap">
+    <img class="school" src="school.png" alt="مدارس الأندلس الأهلية">
+    <img class="logo" src="logo.png" alt="شعار بطولة تنس الطاولة">
+    <h1><small>بطولة</small>تنس الطاولة</h1>
+    <svg class="bolt" viewBox="0 0 340 22" fill="none" stroke="#A6F11F" stroke-width="5" stroke-linejoin="miter"><path d="M0 16 L120 12 L135 3 L150 16 L190 8 L205 18 L222 6 L340 4"/></svg>
+    <p class="slogan">ضربة.. وتبدأ الحكاية</p>
+    <div class="chips">
+      <span class="tag"><span>فردي</span></span>
+      <span class="tag"><span>٢٤ مشاركًا</span></span>
+      <span class="tag"><span>خروج المغلوب</span></span>
+    </div>
+    <a class="cta" href="#bracket">شوف جدول المواجهات</a>
+  </div>
+</header>
+
+<style>
+.stats{background:var(--lime);color:var(--night)}
+.stats .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center;padding-block:18px}
+.stats b{display:block;font-size:clamp(30px,6vw,50px);line-height:1}
+.stats span{font-weight:700;font-size:15px}
+@media(max-width:560px){.stats .wrap{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}}
+</style>
+<section class="stats">
+  <div class="wrap">
+    <div><b>٢٤</b><span>مشاركًا</span></div>
+    <div><b>٨</b><span>مواجهات تمهيدية</span></div>
+    <div><b>٨</b><span>متأهلون مباشرة</span></div>
+    <div><b id="playedCount">٠ / ٢٣</b><span>مباراة لُعبت</span></div>
+  </div>
+</section>
+
+<style>
+#bracket{padding:56px 0 40px}
+.sec-head{text-align:center;margin-bottom:24px}
+.sec-head h2{font-size:clamp(32px,6vw,50px)}
+.sec-head p{color:var(--muted);margin:8px 0 0}
+.tools{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;margin-bottom:22px}
+.seg{display:flex;background:#0f2a2d;border:1px solid var(--line);border-radius:14px;padding:4px}
+.seg button{border:0;background:none;color:var(--muted);padding:8px 18px;border-radius:10px;min-height:44px;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--lime);color:var(--night)}
+.search{position:relative}
+.search input{font:inherit;font-size:16px;background:#0f2a2d;color:var(--white);border:1px solid var(--line);border-radius:14px;padding:10px 16px;min-height:48px;width:min(300px,86vw)}
+.search input::placeholder{color:#6f8e89}
+.hint{font-size:14px;color:var(--muted);text-align:center;margin:-8px 0 14px}
+
+.tree-scroll{overflow-x:auto;padding-bottom:12px;scrollbar-color:var(--table) transparent}
+.tree{position:relative;display:grid;grid-template-columns:repeat(4,220px) 220px repeat(4,220px);grid-template-rows:repeat(8,74px);column-gap:34px;row-gap:16px;width:max-content;margin:auto;padding:46px 8px 8px}
+.tree svg.lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.coltitle{position:absolute;top:0;text-align:center;font-weight:800;font-size:18px;width:220px}
+.coltitle small{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-top:-4px}
+.m{position:relative;align-self:center;background:#0f2a2d;border:2px solid var(--lime);border-radius:12px;box-shadow:0 0 18px rgba(166,241,31,.12);transition:box-shadow .2s,opacity .2s}
+.m .lab{position:absolute;top:-12px;inset-inline-start:50%;transform:translateX(50%);background:var(--lime);color:var(--night);font-size:13px;font-weight:800;padding:0 10px;border-radius:6px;white-space:nowrap}
+.p{display:flex;align-items:center;gap:6px;padding:6px 12px;font-size:15px;font-weight:700;min-height:34px;line-height:1.25}
+.p+.p{border-top:1px solid rgba(166,241,31,.22)}
+.p .nm{flex:1}
+.p .sc{font-weight:800;color:var(--lime)}
+.p.tbd .nm{color:#7d9a95;font-weight:500;font-size:14px}
+.p.win{background:rgba(166,241,31,.12)}
+.p.win .nm::after{content:" ✓";color:var(--lime)}
+.p.lose .nm{color:#6f8e89;text-decoration:line-through;text-decoration-color:rgba(224,54,44,.7)}
+.p.bye{position:relative}
+.byetag{font-size:11px;background:var(--lime);color:var(--night);padding:0 6px;border-radius:4px;font-weight:800;flex:none}
+.final{border-color:var(--gold);box-shadow:0 0 30px rgba(217,180,90,.25);background:linear-gradient(#173431,#0f2a2d)}
+.final .lab{background:var(--gold)}
+.champ{text-align:center;align-self:end;margin-bottom:8px}
+.champ .cup{width:84px;height:84px;margin:auto;display:block}
+.champ h3{color:var(--gold);font-size:22px}
+.champ .who{font-size:20px;font-weight:800;color:var(--white);min-height:1.6em}
+.dim .m{opacity:.28}
+.dim .m.hit{opacity:1;box-shadow:0 0 0 3px var(--lime),0 0 26px rgba(166,241,31,.5)}
+
+.rounds{display:none}
+.rtabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x mandatory}
+.rtabs button{flex:none;scroll-snap-align:start;border:1px solid var(--line);background:#0f2a2d;color:var(--muted);border-radius:12px;padding:8px 16px;min-height:44px;font-weight:700}
+.rtabs button[aria-pressed=true]{background:var(--lime);color:var(--night);border-color:var(--lime)}
+.rlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:22px 16px;margin-top:22px}
+.rlist .m{align-self:auto}
+.mode-list .tree-scroll{display:none}.mode-list .rounds{display:block}
+</style>
+<section id="bracket">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="tag"><span>القرعة العشوائية</span></span>
+      <h2 style="margin-top:12px">جدول المواجهات</h2>
+      <p>خروج المغلوب · دور تمهيدي ← دور الـ١٦ ← ربع النهائي ← نصف النهائي ← النهائي</p>
+    </div>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="طريقة العرض">
+        <button id="vTree" aria-pressed="true">الشجرة كاملة</button>
+        <button id="vList" aria-pressed="false">حسب الدور</button>
+      </div>
+      <button class="showbtn" id="showBtn">عرض الشاشة</button>
+      <label class="search"><input id="q" type="search" placeholder="ابحث عن اسمك…" aria-label="ابحث عن لاعب"></label>
+    </div>
+    <p class="hint" id="hint">اسحب الجدول يمين ويسار لتشوف كل المواجهات</p>
+  </div>
+  <div id="views">
+    <div class="tree-scroll"><div class="tree" id="tree"></div></div>
+    <div class="rounds wrap">
+      <div class="rtabs" id="rtabs"></div>
+      <div class="rlist" id="rlist"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+#players{padding:50px 0;background:linear-gradient(180deg,transparent,rgba(26,74,71,.35))}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,165px),1fr));gap:10px}
+.pc{display:flex;align-items:center;gap:10px;background:#0f2a2d;border:1px solid rgba(166,241,31,.2);border-radius:14px;padding:10px 14px}
+.pc .ball{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--table);color:var(--lime);font-weight:800;font-size:15px}
+.pc b{display:block;font-size:16px;line-height:1.25}
+.pc small{color:var(--muted);font-size:13px}
+.pc.out{opacity:.5}
+.legend{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;color:var(--muted);font-size:14px;margin-bottom:18px}
+</style>
+<section id="players">
+  <div class="wrap">
+    <div class="sec-head"><h2>المشاركون</h2><p>٢٤ لاعبًا من الطلاب والمعلمين</p></div>
+    <div class="legend"><span>الطلاب: <b id="nS" style="color:var(--white)"></b></span><span>المعلمون: <b id="nT" style="color:var(--white)"></b></span></div>
+    <div class="pgrid" id="pgrid"></div>
+  </div>
+</section>
+
+<style>
+#about{padding:54px 0}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
+.info div{background:var(--table);border-radius:16px;padding:18px 20px}
+.info span{display:block;color:var(--lime);font-weight:700;font-size:15px}
+.info b{font-size:20px;line-height:1.3}
+footer{border-top:1px solid rgba(166,241,31,.2);padding:26px 0 34px;text-align:center;color:var(--muted);font-size:14px}
+footer img{width:110px;display:block;margin:0 auto 10px;opacity:.85}
+</style>
+<section id="about">
+  <div class="wrap">
+    <div class="sec-head"><h2>عن البطولة</h2></div>
+    <div class="info">
+      <div><span>اسم البطولة</span><b>بطولة تنس الطاولة — مدارس الأندلس الأهلية</b></div>
+      <div><span>نوع التسجيل</span><b>فردي</b></div>
+      <div><span>المشاركون</span><b>الطلاب، مع مشاركة المعلمين</b></div>
+      <div><span>نظام البطولة</span><b>خروج المغلوب بقرعة عشوائية</b></div>
+      <div><span>الجوائز</span><b>جوائز للفائزين</b></div>
+      <div><span>رائد النشاط</span><b>أ. أسامة الهتاري</b></div>
+      <div><span>مدير المدرسة</span><b>أ. ياسين حسن الغبيشي</b></div>
+    </div>
+  </div>
+</section>
+<style>
+.showbtn{border:0;background:var(--lime);color:var(--night);font-weight:800;border-radius:14px;min-height:48px;padding:0 22px;font-size:17px;box-shadow:0 0 24px rgba(166,241,31,.3)}
+#show{position:fixed;inset:0;z-index:100;background:#061214;display:none;place-items:center;overflow:hidden}
+#show.on{display:grid}
+body.showing{overflow:hidden}
+#stage{width:1920px;height:1080px;position:relative;overflow:hidden;flex:none;transform-origin:center;background:radial-gradient(ellipse 60% 55% at 50% 55%,var(--table) 0,var(--night) 72%)}
+#stage .stripe{position:absolute;width:420px;height:900px;background:repeating-linear-gradient(135deg,transparent 0 34px,rgba(166,241,31,.10) 34px 46px)}
+#stage .s1{top:-300px;left:-180px}#stage .s2{bottom:-360px;right:-180px}
+#stage .edge{position:absolute;width:12px;height:1400px;background:var(--lime);opacity:.85;transform:rotate(35deg)}
+#stage .e1{top:-400px;left:120px}#stage .e2{bottom:-420px;right:120px}
+.shead{position:absolute;top:30px;left:0;right:0;text-align:center}
+.shead img{height:110px}
+.slide{position:absolute;inset:0;opacity:0;transition:opacity .6s}
+.slide.on{opacity:1}
+.mslide{display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:150px;text-align:center}
+.mslide .big-tag{font-size:40px;padding:0 34px}
+.mslide .cnt{font-size:30px;color:var(--muted);font-weight:700;margin-top:10px}
+.mslide .round{font-size:44px;color:var(--lime);font-weight:800;margin-top:6px}
+.vsbox{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:50px;width:1640px;margin-top:40px}
+.pbox{background:rgba(11,31,34,.85);border:4px solid var(--lime);border-radius:30px;padding:46px 30px;font-size:76px;font-weight:800;line-height:1.15;box-shadow:0 0 50px rgba(166,241,31,.2);overflow:hidden;white-space:nowrap}
+.vsc{width:150px;height:150px;border-radius:50%;background:var(--lime);color:var(--night);display:grid;place-items:center;font-size:56px;font-weight:800;box-shadow:0 0 60px rgba(166,241,31,.5)}
+.when{display:flex;gap:30px;margin-top:56px;font-size:48px;font-weight:800}
+.when span{background:var(--table);border-radius:20px;padding:8px 40px}
+.when b{color:var(--lime)}
+.tslide .tt{position:absolute;top:150px;left:0;right:0;text-align:center;font-size:64px;font-weight:800}
+.tslide .tholder{position:absolute;top:250px;left:0;right:0;bottom:30px}
+.tslide .tree{position:absolute;left:50%;top:50%;margin:0;transform-origin:center}
+.sbar{position:absolute;bottom:0;right:0;height:10px;background:var(--lime);width:0}
+.sx{position:fixed;top:14px;left:14px;z-index:101;width:48px;height:48px;border-radius:50%;border:0;background:rgba(244,247,242,.12);color:var(--white);font-size:26px;opacity:.35}
+.sx:hover,.sx:focus-visible{opacity:1}
+</style>
+<div id="show" role="dialog" aria-label="عرض الشاشة">
+  <button class="sx" id="showX" aria-label="إغلاق العرض">×</button>
+  <div id="stage">
+    <div class="stripe s1"></div><div class="stripe s2"></div><div class="edge e1"></div><div class="edge e2"></div>
+    <div class="shead"><img src="school.png" alt="مدارس الأندلس الأهلية"></div>
+    <div class="slide mslide" id="mSlide"></div>
+    <div class="slide tslide" id="tSlide"><div class="tt">جدول المواجهات</div><div class="tholder" id="tHolder"></div></div>
+    <div class="sbar" id="sbar"></div>
+  </div>
+</div>
+
+<footer>
+  <img src="school.png" alt="مدارس الأندلس الأهلية">
+  Alandalus Table Tennis Cup · 2026
+</footer>
+
+<script>
+{
+/* ===== بيانات القرعة ===== */
+const P = {
+  p1:["فيصل سلطان الثبيتي","فارس الغامدي"],
+  p2:["أ. ناصر الوقداني","يوسف محمد صديق"],
+  p3:["بندر الزهراني","أ. معاذ مشعبي"],
+  p4:["هياف السواط","أ. عبدالرحمن العيوني"],
+  p5:["مؤيد جميل وزيره","أ. احمد سرحان"],
+  p6:["أنس صالح المالكي","أ. ياسين الغبيشي"],
+  p7:["عزام الشلوي","ياسر العسيري"],
+  p8:["عبدالرحمن عبدالله السعيدي","بتال الحارثي"]
+};
+const BYE = {r1:"احمد طلال الثبيتي",r2:"أ. عمار ياسر",r3:"راكان سعود البقمي",r4:"معتز عزيز الحارثي",
+             r5:"بسام الشهري",r6:"بدر محمد المالكي",r7:"أ. زياد الغامدي",r8:"عبدالمجيد الحاجي"};
+
+/* ===== النتائج: اكتب الفائز "a" (الأول) أو "b" (الثاني) والنتيجة اختيارية ===== */
+/* آخر نتائج محفوظة (تظهر لمن لا يصله الاتصال المباشر) */
+let RESULTS = {
+  p1:{w:"a",s:"2-1"}, p2:{w:"a",s:"2-1"}, p3:{w:"a",s:"2-0"}, p4:{w:"b",s:"2-0"},
+  p5:{w:"b",s:"2-0"}, p6:{w:"b",s:"2-0"}, p8:{w:"b",s:"2-0"}
+};
+/* موعد المباريات القادمة في شاشة العرض */
+const NEXT_DATE="الاثنين ٢١ ديسمبر ٢٠٢٦", NEXT_TIME="٩:٤٥ صباحًا";
+
+const ar = n => String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
+const M = {};
+for (let i=1;i<=8;i++){
+  M["p"+i]={id:"p"+i,round:0,label:"مباراة "+ar(i),a:{name:P["p"+i][0]},b:{name:P["p"+i][1]}};
+  M["r"+i]={id:"r"+i,round:1,label:"مباراة "+ar(i+8),a:{from:"p"+i},b:{name:BYE["r"+i],bye:1}};
+}
+for (let i=1;i<=4;i++) M["q"+i]={id:"q"+i,round:2,label:"ربع النهائي "+ar(i),a:{from:"r"+(2*i-1)},b:{from:"r"+(2*i)}};
+M.s1={id:"s1",round:3,label:"نصف النهائي ١",a:{from:"q1"},b:{from:"q2"}};
+M.s2={id:"s2",round:3,label:"نصف النهائي ٢",a:{from:"q3"},b:{from:"q4"}};
+M.f ={id:"f",round:4,label:"المباراة النهائية",a:{from:"s1"},b:{from:"s2"}};
+
+const short = id => "("+({p:"مباراة",r:"مباراة",q:"ربع النهائي",s:"نصف النهائي"}[id[0]]||"")+" "+ar(+id.slice(1)+(id[0]==="r"?8:0))+")";
+function slot(s){ if(s.name) return s.name; const w=winner(s.from); return w; }
+function winner(id){ const r=RESULTS[id]; if(!r) return null; const m=M[id]; return slot(m[r.w==="b"?"b":"a"]); }
+function scores(id){ const r=RESULTS[id]; if(!r||!r.s) return ["",""]; const [x,y]=r.s.split("-"); return r.w==="b"?[y,x]:[x,y]; }
+const esc = t => String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function card(id, cls=""){
+  const m=M[id], r=RESULTS[id], sc=scores(id);
+  const row=(side,k)=>{
+    const n=slot(side); const st=r?(r.w===k?"win":"lose"):"";
+    if(!n) return `<div class="p tbd"><span class="nm">الفائز ${short(side.from)}</span></div>`;
+    return `<div class="p ${st} ${side.bye?"bye":""}" data-n="${esc(n)}"><span class="nm">${esc(n)}</span>${side.bye&&!r?'<span class="byetag">متأهل مباشرة</span>':""}${sc[k==="a"?0:1]?`<span class="sc">${ar(sc[k==="a"?0:1])}</span>`:""}</div>`;
+  };
+  return `<div class="m ${cls}" id="m-${id}" data-id="${id}"><span class="lab">${m.label}</span>${row(m.a,"a")}${row(m.b,"b")}</div>`;
+}
+
+/* ===== الشجرة ===== */
+const tree=document.getElementById("tree");
+function place(id,col,row,span,cls){ return card(id,cls).replace('class="m','style="grid-column:'+col+';grid-row:'+row+' / span '+span+'" class="m'); }
+function buildTree(){
+  // اليمين (RTL): مباريات ٥–٨ ، اليسار: ١–٤ كما في القرعة
+  let h='<svg class="lines" id="lines"></svg>';
+  const right=[5,6,7,8], left=[1,2,3,4];
+  right.forEach((n,i)=>{h+=place("p"+n,1,i*2+1,2)+place("r"+n,2,i*2+1,2)});
+  h+=place("q3",3,1,4)+place("q4",3,5,4)+place("s2",4,1,8);
+  left.forEach((n,i)=>{h+=place("p"+n,9,i*2+1,2)+place("r"+n,8,i*2+1,2)});
+  h+=place("q1",7,1,4)+place("q2",7,5,4)+place("s1",6,1,8);
+  const ch=winner("f");
+  h+=`<div class="champ" style="grid-column:5;grid-row:1 / span 4">
+      <svg class="cup" viewBox="0 0 64 64" fill="none" stroke="#D9B45A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8h24v14a12 12 0 0 1-24 0z"/><path d="M20 12H11a8 8 0 0 0 9 10M44 12h9a8 8 0 0 1-9 10"/><path d="M32 34v10M24 54h16M26 54l2-10h8l2 10"/><circle cx="32" cy="19" r="4"/></svg>
+      <h3>بطل البطولة</h3><div class="who">${ch?esc(ch):"؟"}</div></div>`;
+  h+=card("f","final").replace('class="m','style="grid-column:5;grid-row:5 / span 2;align-self:start" class="m');
+  tree.innerHTML=h;
+  const titles=[["الدور التمهيدي","دور الـ٢٤"],["دور الـ١٦",""],["ربع النهائي",""],["نصف النهائي",""],["النهائي",""],["نصف النهائي",""],["ربع النهائي",""],["دور الـ١٦",""],["الدور التمهيدي","دور الـ٢٤"]];
+  titles.forEach(([t,s],i)=>{ if(i===4) return; const d=document.createElement("div"); d.className="coltitle"; d.dataset.col=i; d.innerHTML=t+(s?`<small>(${s})</small>`:""); tree.appendChild(d); });
+  drawLines();
+}
+const links=[]; for(let i=1;i<=8;i++) links.push(["p"+i,"r"+i]);
+[["r1","q1"],["r2","q1"],["r3","q2"],["r4","q2"],["r5","q3"],["r6","q3"],["r7","q4"],["r8","q4"],["q1","s1"],["q2","s1"],["q3","s2"],["q4","s2"],["s1","f"],["s2","f"]].forEach(l=>links.push(l));
+function drawLines(){
+  const svg=document.getElementById("lines"); if(!svg) return;
+  const base=tree.getBoundingClientRect(); if(!tree.offsetWidth) return;
+  const k=base.width/tree.offsetWidth||1;
+  let d="";
+  for(const [a,b] of links){
+    const A=tree.querySelector("#m-"+a).getBoundingClientRect(), B=tree.querySelector("#m-"+b).getBoundingClientRect();
+    const toLeft=B.left<A.left;
+    const x1=((toLeft?A.left:A.right)-base.left)/k, y1=(A.top+A.height/2-base.top)/k;
+    const x2=((toLeft?B.right:B.left)-base.left)/k, y2=(B.top+B.height/2-base.top)/k;
+    const mx=(x1+x2)/2;
+    d+=`M${x1} ${y1}H${mx}V${y2}H${x2}`;
+  }
+  svg.innerHTML=`<path d="${d}" fill="none" stroke="rgba(166,241,31,.45)" stroke-width="2"/>`;
+  tree.querySelectorAll(".coltitle").forEach(t=>{
+    const i=+t.dataset.col; const ids=["p5","r5","q3","s2",null,"s1","q1","r1","p1"]; const el=tree.querySelector("#m-"+ids[i]).getBoundingClientRect();
+    t.style.left=((el.left-base.left+el.width/2)/k-110)+"px";
+  });
+}
+
+/* ===== حسب الدور ===== */
+const rounds=[["الدور التمهيدي",0],["دور الـ١٦",1],["ربع النهائي",2],["نصف النهائي",3],["النهائي",4]];
+let cur=0;
+function buildList(){
+  document.getElementById("rtabs").innerHTML=rounds.map(([t,r])=>`<button data-r="${r}" aria-pressed="${r===cur}">${t}</button>`).join("");
+  const ids=Object.keys(M).filter(k=>M[k].round===cur).sort((x,y)=>+x.slice(1)-+y.slice(1));
+  document.getElementById("rlist").innerHTML=ids.map(id=>card(id,id==="f"?"final":"")).join("");
+}
+document.getElementById("rtabs").addEventListener("click",e=>{const b=e.target.closest("button"); if(!b) return; cur=+b.dataset.r; buildList(); applySearch();});
+
+/* ===== المشاركون ===== */
+function buildPlayers(){
+  const all=[]; for(let i=1;i<=8;i++){ all.push([P["p"+i][0],"تمهيدي · مباراة "+ar(i)],[P["p"+i][1],"تمهيدي · مباراة "+ar(i)]); all.push([BYE["r"+i],"متأهل مباشرة لدور الـ١٦"]); }
+  const lost=new Set(); for(const id in RESULTS){ const m=M[id]; const l=slot(m[RESULTS[id].w==="b"?"a":"b"]); if(l) lost.add(l); }
+  const t=all.filter(([n])=>n.startsWith("أ.")).length;
+  document.getElementById("nT").textContent=ar(t); document.getElementById("nS").textContent=ar(all.length-t);
+  document.getElementById("pgrid").innerHTML=all.map(([n,s],i)=>`<div class="pc ${lost.has(n)?"out":""}"><span class="ball">${ar(i+1)}</span><div><b>${esc(n)}</b><small>${lost.has(n)?"خرج من البطولة":s}</small></div></div>`).join("");
+  document.getElementById("playedCount").textContent=ar(Object.keys(RESULTS).length)+" / ٢٣";
+}
+
+/* ===== البحث ===== */
+const q=document.getElementById("q");
+const norm=s=>s.replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/^ا\.\s*/,"").trim();
+function applySearch(){
+  const v=norm(q.value);
+  const views=document.getElementById("views");
+  views.querySelectorAll(".m").forEach(m=>m.classList.remove("hit"));
+  if(v.length<2){views.classList.remove("dim");return;}
+  views.classList.add("dim");
+  let first=null;
+  views.querySelectorAll(".m").forEach(m=>{ if([...m.querySelectorAll("[data-n]")].some(p=>norm(p.dataset.n).includes(v))){m.classList.add("hit"); first=first||m;} });
+  if(first && !views.classList.contains("mode-list")) first.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"});
+}
+q.addEventListener("input",applySearch);
+
+/* ===== تبديل العرض ===== */
+const vT=document.getElementById("vTree"), vL=document.getElementById("vList");
+function setMode(list){ document.getElementById("views").classList.toggle("mode-list",list); vT.setAttribute("aria-pressed",!list); vL.setAttribute("aria-pressed",list); document.getElementById("hint").style.visibility=list?"hidden":"visible"; if(!list) drawLines(); applySearch(); }
+vT.addEventListener("click",()=>setMode(false)); vL.addEventListener("click",()=>setMode(true));
+
+function render(){ buildTree(); buildList(); buildPlayers(); applySearch(); buildAdmin(); if(document.body.classList.contains("showing")&&typeof fitTree==="function"&&tSlide.classList.contains("on")) fitTree(); }
+const ro=new ResizeObserver(drawLines); ro.observe(tree);
+document.fonts && document.fonts.ready.then(drawLines);
+
+/* ===== الاتصال بالسكربت (النتائج المشتركة) ===== */
+const API_URL="PASTE_WEB_APP_URL_HERE";
+const MODE=document.body.dataset.mode||"public";
+const draft={}; let admRound=0; let KEY=""; try{KEY=localStorage.getItem("tt_admin_key")||""}catch(e){}
+const okRes=r=>r&&(r.w==="a"||r.w==="b")&&(!r.s||/^\d{1,2}-\d{1,2}$/.test(r.s));
+const apiReady=/^https:\/\/script\.google\.com\//.test(API_URL);
+const st=document.getElementById("admStatus");
+let lastJSON="";
+async function load(){
+  if(!apiReady) return;
+  try{
+    const r=await fetch(API_URL+"?t="+Date.now()); const d=await r.json();
+    if(!d||!d.results) return;
+    const next={}; for(const id in d.results){ const v=d.results[id]; if(M[id]&&okRes(v)) next[id]={w:v.w,s:v.s||""}; }
+    const j=JSON.stringify(next); if(j!==lastJSON){ lastJSON=j; RESULTS=next; render(); }
+    if(st&&KEY) { st.textContent="متصل — النتائج تظهر للجميع مباشرة"; st.classList.remove("err"); }
+  }catch(e){ if(st){ st.textContent="تعذّر الاتصال — تأكد من النت"; st.classList.add("err"); } }
+}
+async function post(body){
+  const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({key:KEY},body))});
+  return r.json();
+}
+/* ===== لوحة الإدارة ===== */
+const admList=document.getElementById("admList");
+function fromSaved(id){ const r=RESULTS[id]; return r?{w:r.w,ws:(r.s||"").split("-")[0]||"",ls:(r.s||"").split("-")[1]||""}:{w:"",ws:"",ls:""}; }
+function nextOf(id){ for(const k in M){ if(M[k].a.from===id||M[k].b.from===id) return k; } return null; }
+function buildAdmin(){
+  document.getElementById("admTabs").innerHTML=rounds.map(([t,r])=>`<button data-r="${r}" aria-pressed="${r===admRound}">${t}</button>`).join("");
+  const ids=Object.keys(M).filter(k=>M[k].round===admRound).sort((x,y)=>+x.slice(1)-+y.slice(1));
+  admList.innerHTML=ids.map(id=>{
+    const m=M[id], A=slot(m.a), B=slot(m.b), r=RESULTS[id];
+    if(!A||!B) return `<div class="am"><h3>${m.label}</h3><div class="wait">بانتظار نتيجة ${!A?short(m.a.from):short(m.b.from)}</div></div>`;
+    const d=draft[id]||fromSaved(id);
+    const nx=nextOf(id), locked=nx&&RESULTS[nx];
+    return `<div class="am ${r?"done":""}" data-id="${id}">
+      <h3>${m.label}<small>${r?"✓ محفوظة "+ar((r.s||"").replace("-"," مقابل ")):"لم تُلعب"}</small></h3>
+      <button class="pick" data-side="a" aria-pressed="${d.w==="a"}">${esc(A)}</button>
+      <button class="pick" data-side="b" aria-pressed="${d.w==="b"}">${esc(B)}</button>
+      <div class="sets">أشواط الفائز <input inputmode="numeric" id="ws-${id}" value="${esc(d.ws)}" aria-label="أشواط الفائز"> مقابل <input inputmode="numeric" id="ls-${id}" value="${esc(d.ls)}" aria-label="أشواط الخاسر"></div>
+      <div class="row"><button class="save" ${locked?"disabled":""}>حفظ النتيجة</button><button class="clear" ${!r||locked?"disabled":""}>مسح</button></div>
+      <div class="msg">${locked?"ما تقدر تعدّلها لأن المباراة اللي بعدها لها نتيجة. امسح نتيجتها أولًا.":""}</div>
+    </div>`;
+  }).join("");
+}
+document.getElementById("admTabs").addEventListener("click",e=>{const b=e.target.closest("button"); if(!b) return; admRound=+b.dataset.r; buildAdmin();});
+admList.addEventListener("input",e=>{ const c=e.target.closest(".am"); if(!c) return; const id=c.dataset.id, d=(draft[id]||=fromSaved(id));
+  if(e.target.id.startsWith("ws-")) d.ws=e.target.value.replace(/[٠-٩]/g,x=>"٠١٢٣٤٥٦٧٨٩".indexOf(x)); else d.ls=e.target.value.replace(/[٠-٩]/g,x=>"٠١٢٣٤٥٦٧٨٩".indexOf(x)); });
+admList.addEventListener("click",async e=>{
+  const c=e.target.closest(".am"); if(!c||!c.dataset.id) return; const id=c.dataset.id, d=(draft[id]||=fromSaved(id)), msg=c.querySelector(".msg");
+  const pk=e.target.closest(".pick");
+  if(pk){ d.w=pk.dataset.side; c.querySelectorAll(".pick").forEach(p=>p.setAttribute("aria-pressed",p===pk)); return; }
+  if(!apiReady||!KEY){ msg.textContent="سجّل دخولك أولًا"; return; }
+  if(e.target.closest(".save")){
+    const ws=parseInt(d.ws,10), ls=parseInt(d.ls,10);
+    if(!d.w){ msg.textContent="اختر الفائز أولًا"; return; }
+    if(isNaN(ws)||isNaN(ls)||ws<0||ls<0||ws>20||ls>20){ msg.textContent="اكتب عدد الأشواط للفائز والخاسر"; return; }
+    if(ws<=ls){ msg.textContent="أشواط الفائز لازم تكون أكثر من أشواط الخاسر"; return; }
+    msg.textContent="جاري الحفظ…";
+    try{ const res=await post({action:"save",id,w:d.w,s:ws+"-"+ls}); if(!res.ok) throw new Error(res.error||"");
+      RESULTS[id]={w:d.w,s:ws+"-"+ls}; lastJSON=""; delete draft[id]; render(); const nm=admList.querySelector(`.am[data-id="${id}"] .msg`); if(nm) nm.textContent="تم الحفظ ✓"; }
+    catch(err){ msg.textContent=err.message==="auth"?"كلمة المرور غلط":"ما انحفظت — حاول مرة ثانية"; }
+  }
+  if(e.target.closest(".clear")){
+    msg.textContent="جاري المسح…";
+    try{ const res=await post({action:"clear",id}); if(!res.ok) throw new Error(res.error||""); delete RESULTS[id]; lastJSON=""; delete draft[id]; render(); }
+    catch(err){ msg.textContent="ما انمسحت — حاول مرة ثانية"; }
+  }
+});
+
+/* ===== التنقل بين الإدارة والعرض ===== */
+function route(){ const a=MODE==="admin"; document.body.classList.toggle("adm",a); if(!a) drawLines(); }
+/* ===== شاشة العرض ===== */
+const MATCH_MS=5000, TREE_MS=20000;
+const show=document.getElementById("show"), stage=document.getElementById("stage"), mSlide=document.getElementById("mSlide"), tSlide=document.getElementById("tSlide"), tHolder=document.getElementById("tHolder"), sbar=document.getElementById("sbar");
+const treeHome=document.querySelector(".tree-scroll");
+const roundName=["الدور التمهيدي","دور الـ١٦","ربع النهائي","نصف النهائي","النهائي"];
+let timer=null, queue=[], qi=0;
+function upcoming(){ return Object.keys(M).filter(id=>!RESULTS[id]&&slot(M[id].a)&&slot(M[id].b)).sort((x,y)=>M[x].round-M[y].round||+x.slice(1)-+y.slice(1)); }
+function fitStage(){ const k=Math.min(innerWidth/1920,innerHeight/1080); stage.style.transform=`scale(${k})`; }
+function fitTree(){ tree.style.transform=""; const w=tree.offsetWidth,h=tree.offsetHeight; const k=Math.min(1840/w,(1080-280)/h); tree.style.transform=`translate(-50%,-50%) scale(${k})`; drawLines(); }
+function bar(ms){ sbar.style.transition="none"; sbar.style.width="0"; sbar.offsetWidth; sbar.style.transition=`width ${ms}ms linear`; sbar.style.width="100%"; }
+function step(){
+  if(qi>=queue.length){ queue=upcoming().map(id=>({id})); queue.push({tree:1}); qi=0; }
+  const it=queue[qi++];
+  if(it.tree){ mSlide.classList.remove("on"); tSlide.classList.add("on"); fitTree(); bar(TREE_MS); timer=setTimeout(step,TREE_MS); return; }
+  const m=M[it.id], list=queue.filter(x=>!x.tree), n=list.indexOf(it)+1;
+  mSlide.innerHTML=`<span class="tag big-tag"><span>المباريات القادمة</span></span>
+    <div class="cnt">المباراة ${ar(n)} من ${ar(list.length)}</div>
+    <div class="round">${roundName[m.round]} · ${esc(m.label)}</div>
+    <div class="vsbox"><div class="pbox">${esc(slot(m.a))}</div><div class="vsc">ضد</div><div class="pbox">${esc(slot(m.b))}</div></div>
+    <div class="when"><span>${NEXT_DATE}</span><span>الساعة <b>${NEXT_TIME}</b></span></div>`;
+  mSlide.querySelectorAll(".pbox").forEach(p=>{let f=76;while(p.scrollWidth>p.clientWidth&&f>40){p.style.fontSize=(--f)+"px"}});
+  tSlide.classList.remove("on"); mSlide.classList.add("on"); bar(MATCH_MS); timer=setTimeout(step,MATCH_MS);
+}
+function openShow(){
+  show.classList.add("on"); document.body.classList.add("showing");
+  tHolder.appendChild(tree); fitStage(); queue=[]; qi=0; step();
+  try{ const p=document.documentElement.requestFullscreen?.(); p&&p.catch(()=>{}); }catch(e){}
+}
+function closeShow(){
+  clearTimeout(timer); show.classList.remove("on"); document.body.classList.remove("showing");
+  tree.style.transform=""; treeHome.appendChild(tree); drawLines();
+  try{ document.fullscreenElement&&document.exitFullscreen(); }catch(e){}
+}
+document.getElementById("showBtn").addEventListener("click",openShow);
+document.getElementById("showX").addEventListener("click",closeShow);
+addEventListener("keydown",e=>{ if(e.key==="Escape"&&show.classList.contains("on")) closeShow(); });
+addEventListener("resize",()=>{ if(show.classList.contains("on")){ fitStage(); if(tSlide.classList.contains("on")) fitTree(); } });
+
+render();
+route();
+load(); setInterval(load,15000);
+
+/* ===== دخول الإدارة ===== */
+const login=document.getElementById("login");
+function showLogin(){ if(MODE!=="admin") return; const need=!KEY; login.hidden=!need; document.getElementById("admBody").hidden=need;
+  if(!apiReady){ st.textContent="لم يُربط السكربت بعد — أضف رابط Web app في الصفحة"; st.classList.add("err"); }
+  else if(KEY){ st.textContent="متصل — النتائج تظهر للجميع مباشرة"; } else st.textContent=""; }
+login.addEventListener("submit",async e=>{ e.preventDefault(); const v=document.getElementById("pw").value.trim(), lm=document.getElementById("lmsg");
+  if(v.length<4){ lm.textContent="كلمة المرور ٤ أحرف أو أكثر"; return; }
+  if(!apiReady){ lm.textContent="السكربت غير مربوط بعد"; return; }
+  lm.textContent="جاري التحقق…";
+  try{ KEY=v; const r=await post({action:"check"}); if(!r.ok){ KEY=""; lm.textContent="كلمة المرور غلط"; return; }
+    try{localStorage.setItem("tt_admin_key",v)}catch(_){}; lm.textContent=""; showLogin(); }
+  catch(_){ KEY=""; lm.textContent="تعذّر الاتصال"; } });
+document.getElementById("logout").addEventListener("click",()=>{ KEY=""; try{localStorage.removeItem("tt_admin_key")}catch(_){}; showLogin(); });
+showLogin();
+const sc=document.querySelector(".tree-scroll"); sc.scrollLeft=-(sc.scrollWidth-sc.clientWidth)/2;
+}
+</script>
+</body>
+</html>
