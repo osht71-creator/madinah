@@ -259,7 +259,7 @@ footer img{width:110px;display:block;margin:0 auto 10px;opacity:.85}
 #show{position:fixed;inset:0;z-index:100;background:#061214;display:none;place-items:center;overflow:hidden}
 #show.on{display:grid}
 body.showing{overflow:hidden}
-#stage{width:1920px;height:1080px;position:relative;overflow:hidden;flex:none;transform-origin:center;background:radial-gradient(ellipse 60% 55% at 50% 55%,var(--table) 0,var(--night) 72%)}
+#stage{width:1920px;height:1080px;position:absolute;left:50%;top:50%;overflow:hidden;flex:none;transform-origin:center;background:radial-gradient(ellipse 60% 55% at 50% 55%,var(--table) 0,var(--night) 72%)}
 #stage .stripe{position:absolute;width:420px;height:900px;background:repeating-linear-gradient(135deg,transparent 0 34px,rgba(166,241,31,.10) 34px 46px)}
 #stage .s1{top:-300px;left:-180px}#stage .s2{bottom:-360px;right:-180px}
 #stage .edge{position:absolute;width:12px;height:1400px;background:var(--lime);opacity:.85;transform:rotate(35deg)}
@@ -518,7 +518,7 @@ const treeHome=document.querySelector(".tree-scroll");
 const roundName=["الدور التمهيدي","دور الـ١٦","ربع النهائي","نصف النهائي","النهائي"];
 let timer=null, queue=[], qi=0;
 function upcoming(){ return Object.keys(M).filter(id=>!RESULTS[id]&&slot(M[id].a)&&slot(M[id].b)).sort((x,y)=>M[x].round-M[y].round||+x.slice(1)-+y.slice(1)); }
-function fitStage(){ const k=Math.min(innerWidth/1920,innerHeight/1080); stage.style.transform=`scale(${k})`; }
+function fitStage(){ const k=Math.min(innerWidth/1920,innerHeight/1080); stage.style.transform=`translate(-50%,-50%) scale(${k})`; }
 function fitTree(){ tree.style.transform=""; const w=tree.offsetWidth,h=tree.offsetHeight; const k=Math.min(1840/w,(1080-280)/h); tree.style.transform=`translate(-50%,-50%) scale(${k})`; drawLines(); }
 function bar(ms){ sbar.style.transition="none"; sbar.style.width="0"; sbar.offsetWidth; sbar.style.transition=`width ${ms}ms linear`; sbar.style.width="100%"; }
 function step(){
